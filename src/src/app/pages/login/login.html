@@ -1,0 +1,53 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>CriaT20</h1>
+      <div class="auth-divider">✦</div>
+      <p>Crie e gerencie seus personagens de Tormenta 20</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2>Entrar</h2>
+
+      @if (error()) {
+        <div class="alert-error">{{ error() }}</div>
+      }
+
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="seu@email.com"
+          autocomplete="email"
+        />
+        @if (email.invalid && email.touched) {
+          <span class="field-error">Informe um e-mail válido.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Senha</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="Mínimo 8 caracteres"
+          autocomplete="current-password"
+        />
+        @if (password.invalid && password.touched) {
+          <span class="field-error">Informe sua senha (mínimo 8 caracteres).</span>
+        }
+      </div>
+
+      <button type="submit" class="btn-primary" [disabled]="loading()">
+        @if (loading()) { Entrando... } @else { Entrar }
+      </button>
+    </form>
+
+    <p class="auth-link">
+      Não tem uma conta? <a routerLink="/cadastro">Cadastre-se</a>
+    </p>
+  </div>
+</div>

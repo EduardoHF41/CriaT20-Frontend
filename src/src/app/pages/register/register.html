@@ -1,0 +1,81 @@
+<div class="auth-container">
+  <div class="auth-card">
+    <div class="auth-header">
+      <h1>CriaT20</h1>
+      <div class="auth-divider">✦</div>
+      <p>Crie e gerencie seus personagens de Tormenta 20</p>
+    </div>
+
+    <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+      <h2>Criar Conta</h2>
+
+      @if (error()) {
+        <div class="alert-error">{{ error() }}</div>
+      }
+
+      <div class="field">
+        <label for="name">Nome de usuário</label>
+        <input
+          id="name"
+          type="text"
+          formControlName="name"
+          placeholder="Seu nome"
+          autocomplete="name"
+        />
+        @if (name.invalid && name.touched) {
+          <span class="field-error">Nome deve ter entre 2 e 100 caracteres.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="email">E-mail</label>
+        <input
+          id="email"
+          type="email"
+          formControlName="email"
+          placeholder="seu@email.com"
+          autocomplete="email"
+        />
+        @if (email.invalid && email.touched) {
+          <span class="field-error">Informe um e-mail válido.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password">Senha</label>
+        <input
+          id="password"
+          type="password"
+          formControlName="password"
+          placeholder="Mínimo 8 caracteres"
+          autocomplete="new-password"
+        />
+        @if (password.invalid && password.touched) {
+          <span class="field-error">Senha deve ter pelo menos 8 caracteres.</span>
+        }
+      </div>
+
+      <div class="field">
+        <label for="password_confirmation">Confirmar senha</label>
+        <input
+          id="password_confirmation"
+          type="password"
+          formControlName="password_confirmation"
+          placeholder="Repita a senha"
+          autocomplete="new-password"
+        />
+        @if (passwordConfirm.errors?.['passwordMismatch'] && passwordConfirm.touched) {
+          <span class="field-error">As senhas não coincidem.</span>
+        }
+      </div>
+
+      <button type="submit" class="btn-primary" [disabled]="loading()">
+        @if (loading()) { Criando conta... } @else { Criar conta }
+      </button>
+    </form>
+
+    <p class="auth-link">
+      Já tem uma conta? <a routerLink="/login">Entrar</a>
+    </p>
+  </div>
+</div>

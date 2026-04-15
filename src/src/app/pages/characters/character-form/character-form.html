@@ -1,0 +1,416 @@
+<div class="form-page">
+  <header class="form-header">
+    <a routerLink="/personagens" class="btn-ghost btn-sm">&larr; Voltar</a>
+    <div class="form-page-title">Novo Personagem</div>
+    <div class="header-brand">
+      <span class="brand-name">CriaT20</span>
+      <span class="brand-sub">Tormenta 20</span>
+    </div>
+  </header>
+
+  @if (loading()) {
+    <div class="loading-state">Carregando opções...</div>
+  } @else if (error() && !submitting()) {
+    <div class="alert-error" style="max-width:640px;margin:2rem auto">{{ error() }}</div>
+  } @else {
+    <!-- Stepper -->
+    <div class="stepper">
+      @for (step of steps(); track step.key; let i = $index) {
+        <div class="stepper-item" [class.active]="i === stepIndex()" [class.done]="i < stepIndex()">
+          <span class="stepper-number">{{ i + 1 }}</span>
+          <span class="stepper-label">{{ step.title }}</span>
+        </div>
+        @if (i < steps().length - 1) {
+          <div class="stepper-connector" [class.done]="i < stepIndex()"></div>
+        }
+      }
+    </div>
+
+    <div class="form-body">
+      <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
+
+        <!-- STEP 1: Atributos -->
+        @if (currentStep().key === 'attributes') {
+          <div class="step-section">
+            <h2>Nome e Atributos</h2>
+
+            <div class="field">
+              <label>Nome do personagem</label>
+              <input type="text" formControlName="name" placeholder="Ex: Aldric, o Guerreiro" />
+              @if (form.controls.name.invalid && form.controls.name.touched) {
+                <span class="field-error">Nome deve ter entre 2 e 100 caracteres.</span>
+              }
+            </div>
+
+            <div class="field">
+              <label>Nível</label>
+              <input type="number" formControlName="level" min="1" max="20" />
+            </div>
+
+            <div class="field">
+              <label>Método de distribuição</label>
+              <div class="method-cards">
+                <label class="method-card" [class.selected]="form.controls.attribute_method.value === 'point_buy'">
+                  <input type="radio" formControlName="attribute_method" value="point_buy" />
+                  <span class="method-card-icon">⚖️</span>
+                  <span class="method-card-title">Por Pontos</span>
+                  <span class="method-card-desc">Distribua 10 pontos livremente. Intervalo: −1 a +4. Bônus altos custam mais.</span>
+                  <span class="method-card-tag">Orçamento: 10 pts</span>
+                </label>
+                <label class="method-card" [class.selected]="form.controls.attribute_method.value === 'rolled'">
+                  <input type="radio" formControlName="attribute_method" value="rolled" />
+                  <span class="method-card-icon">🎲</span>
+                  <span class="method-card-title">Por Rolagem</span>
+                  <span class="method-card-desc">Role 4d6, descarte o menor dado e converta o resultado em modificador. Máx. +5.</span>
+                  <span class="method-card-tag">Soma mínima: +6</span>
+                </label>
+              </div>
+            </div>
+
+            @if (form.controls.attribute_method.value === 'rolled') {
+              <div class="roll-attrs-bar">
+                <button
+                  type="button"
+                  class="btn-roll-attrs"
+                  (click)="rollAttributes()"
+                >
+                  🎲 Rolar Atributos
+                </button>
+                <span class="roll-attrs-hint">4d6 descarta menor · converte em mod · máx +5</span>
+              </div>
+            }
+
+            <div class="attr-row">
+              @for (attr of attrLabels; track attr.key) {
+                <div class="attr-spinner">
+                  <span class="attr-spinner-label">
+                    <span class="attr-spinner-abbr">{{ attr.abbr }}</span>
+                    <span class="attr-spinner-name">{{ attr.label }}</span>
+                  </span>
+                  <div class="attr-spinner-controls">
+                    <button type="button" class="attr-btn" (click)="decrement(attr.key)" [disabled]="!canDecrement(attr.key)">−</button>
+                    <span class="attr-spinner-val"
+                          [class.positive]="form.controls[attr.key].value > 0"
+                          [class.negative]="form.controls[attr.key].value < 0">
+                      {{ formatMod(form.controls[attr.key].value) }}
+                    </span>
+                    <button type="button" class="attr-btn" (click)="increment(attr.key)" [disabled]="!canIncrement(attr.key)">+</button>
+                  </div>
+                  @if (form.controls.attribute_method.value === 'point_buy') {
+                    <span class="attr-cost" [class.high]="attrCost(attr.key) >= 4">
+                      {{ attrCost(attr.key) > 0 ? '+' + attrCost(attr.key) : attrCost(attr.key) }} pt
+                    </span>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (form.controls.attribute_method.value === 'point_buy') {
+              <div class="cost-display" [class.over]="pointBuyCost > 10">
+                Orçamento de pontos: <strong>{{ pointBuyCost }} / 10</strong>
+                @if (pointBuyCost > 10) { <span class="warn"> — Excede o limite!</span> }
+              </div>
+            }
+
+            @if (form.controls.attribute_method.value === 'rolled') {
+              <div class="cost-display" [class.over]="rolledSum < 6">
+                Soma dos modificadores: <strong>{{ rolledSum >= 0 ? '+' : '' }}{{ rolledSum }}</strong>
+                @if (rolledSum < 6) {
+                  <span class="warn"> — Mínimo de +6 exigido (recomendado rolar novamente)</span>
+                }
+              </div>
+            }
+
+            <p class="attr-hint">
+              Os modificadores raciais serão aplicados sobre estes valores base.
+            </p>
+          </div>
+        }
+
+        <!-- STEP 2: Raça -->
+        @if (currentStep().key === 'race') {
+          <div class="step-section">
+            <h2>Escolha a Raça</h2>
+            <div class="option-grid">
+              @for (race of options()?.races; track race.id) {
+                <label class="option-card" [class.selected]="form.controls.race_id.value === race.id">
+                  <input type="radio" formControlName="race_id" [value]="race.id" />
+                  <span class="option-name">{{ race.name }}</span>
+                  <span class="option-mods">{{ getRaceModsText(race) }}</span>
+                  <span class="option-desc">{{ race.description }}</span>
+                </label>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- STEP 3: Classe -->
+        @if (currentStep().key === 'class') {
+          <div class="step-section">
+            <h2>Escolha a Classe</h2>
+            <div class="option-grid">
+              @for (cls of options()?.classes; track cls.id) {
+                <label class="option-card" [class.selected]="form.controls.class_id.value === cls.id" (click)="onClassChange()">
+                  <input type="radio" formControlName="class_id" [value]="cls.id" (change)="onClassChange()" />
+                  <span class="option-name">{{ cls.name }}</span>
+                  <span class="option-mods">
+                    PV {{ cls.hp_per_level }}&nbsp;|&nbsp;PM {{ cls.mp_per_level }}&nbsp;|&nbsp;{{ cls.key_attribute }}
+                  </span>
+                  <span class="option-desc">{{ cls.description }}</span>
+                  @if (cls.initial_skills) {
+                    <span class="option-skills">Perícias: {{ cls.initial_skills }}</span>
+                  }
+                </label>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- STEP 4: Origem -->
+        @if (currentStep().key === 'origin') {
+          <div class="step-section">
+            <h2>Escolha a Origem</h2>
+            <div class="option-grid">
+              @for (origin of options()?.origins; track origin.id) {
+                <label
+                  class="option-card"
+                  [class.selected]="form.controls.origin_id.value === origin.id"
+                  (click)="onOriginChange()"
+                >
+                  <input type="radio" formControlName="origin_id" [value]="origin.id" (change)="onOriginChange()" />
+                  <span class="option-name">{{ origin.name }}</span>
+                  <span class="option-desc">{{ origin.origin_trait }}</span>
+                </label>
+              }
+            </div>
+
+            @if (selectableBenefits.length > 0) {
+              <div class="benefits-section">
+                <h3>Benefícios de Origem <small>(escolha até 2)</small></h3>
+                <div class="benefits-grid">
+                  @for (feature of selectableBenefits; track feature.id) {
+                    <button
+                      type="button"
+                      class="benefit-btn"
+                      [class.selected]="isBenefitSelected(feature.name)"
+                      (click)="toggleBenefit(feature.name)"
+                    >
+                      <span class="benefit-cat">{{ feature.category === 'skill' ? 'Perícia' : 'Poder' }}</span>
+                      {{ feature.name }}
+                    </button>
+                  }
+                </div>
+                <p class="benefits-count">Selecionados: {{ selectedBenefits().length }}/2</p>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- STEP: Poderes -->
+        @if (currentStep().key === 'powers') {
+          <div class="step-section">
+            <h2>Poderes de Classe</h2>
+
+            <p class="step-intro">
+              Como <strong>{{ getSelectedClassName() }}</strong>, você pode escolher
+              <strong>{{ powersAtCreation }}</strong> poder{{ powersAtCreation !== 1 ? 'es' : '' }} de classe.
+            </p>
+
+            <div class="selection-grid">
+              @for (power of availablePowers; track power.name) {
+                <div
+                  class="selection-card"
+                  [class.selected]="isPowerSelected(power.name)"
+                  (click)="togglePower(power.name)"
+                >
+                  <div class="selection-card-header">
+                    <span class="selection-card-name">{{ power.name }}</span>
+                    <span class="selection-check" [class.checked]="isPowerSelected(power.name)">✓</span>
+                  </div>
+                  <p class="selection-card-desc">{{ power.description }}</p>
+                </div>
+              }
+            </div>
+
+            <p class="selection-count" [class.complete]="selectedPowers().length === powersAtCreation">
+              Selecionados: {{ selectedPowers().length }}/{{ powersAtCreation }}
+            </p>
+          </div>
+        }
+
+        <!-- STEP: Magias -->
+        @if (currentStep().key === 'spells') {
+          <div class="step-section">
+            <h2>Magias Iniciais</h2>
+
+            <p class="step-intro">
+              Como <strong>{{ getSelectedClassName() }}</strong> (escola: <strong>{{ selectedClass?.spell_school }}</strong>),
+              você pode conhecer <strong>{{ initialSpells }}</strong> magia{{ initialSpells !== 1 ? 's' : '' }} inicialmente.
+            </p>
+
+            <div class="selection-grid">
+              @for (spell of availableSpells; track spell.name) {
+                <div
+                  class="selection-card spell-card"
+                  [class.selected]="isSpellSelected(spell.name)"
+                  (click)="toggleSpell(spell.name)"
+                >
+                  <div class="selection-card-header">
+                    <span class="selection-card-name">{{ spell.name }}</span>
+                    <div class="spell-card-meta">
+                      <span class="spell-circle">{{ spell.circle }}° Círculo</span>
+                      <span class="spell-cost">{{ spell.mp_cost }} PM</span>
+                    </div>
+                    <span class="selection-check" [class.checked]="isSpellSelected(spell.name)">✓</span>
+                  </div>
+                  <p class="selection-card-desc">{{ spell.description }}</p>
+                </div>
+              }
+            </div>
+
+            <p class="selection-count" [class.complete]="selectedSpells().length === initialSpells">
+              Selecionadas: {{ selectedSpells().length }}/{{ initialSpells }}
+            </p>
+          </div>
+        }
+
+        <!-- STEP 5: Detalhes -->
+        @if (currentStep().key === 'details') {
+          <div class="step-section">
+            <h2>Toques Finais</h2>
+
+            <div class="field">
+              <label>Divindade <small>(opcional)</small></label>
+              <input type="text" formControlName="deity" placeholder="Ex: Valkaria, Tanna-Toh..." />
+            </div>
+
+            <div class="field">
+              <label>Conceito do personagem <small>(opcional)</small></label>
+              <textarea formControlName="concept" rows="4" placeholder="Descreva brevemente a história e personalidade do seu personagem..."></textarea>
+            </div>
+          </div>
+        }
+
+        <!-- STEP 6: Revisão -->
+        @if (currentStep().key === 'review') {
+          <div class="step-section">
+            <h2>Revisar Personagem</h2>
+
+            @if (error()) {
+              <div class="alert-error">{{ error() }}</div>
+            }
+
+            <div class="review-grid">
+              <!-- Identificação -->
+              <div class="review-block">
+                <h4>Identificação</h4>
+                <p><strong>Nome:</strong> {{ form.controls.name.value }}</p>
+                <p><strong>Nível:</strong> {{ form.controls.level.value }}</p>
+                <p><strong>Raça:</strong> {{ getSelectedRaceName() }}</p>
+                <p><strong>Classe:</strong> {{ getSelectedClassName() }}</p>
+                <p><strong>Origem:</strong> {{ getSelectedOriginName() }}</p>
+              </div>
+
+              <!-- Atributos finais (base + racial) -->
+              <div class="review-block">
+                <h4>Atributos Finais</h4>
+                <p class="review-note">base ({{ form.controls.attribute_method.value === 'point_buy' ? 'pontos' : 'rolagem' }}) + racial</p>
+                @for (attr of attrLabels; track attr.key) {
+                  @let base   = form.controls[attr.key].value;
+                  @let racial = getRacialModifier(attr.key);
+                  @let final  = base + racial;
+                  <p class="attr-final-row">
+                    <strong>{{ attr.label }}:</strong>
+                    <span class="attr-final-val" [class.positive]="final > 0" [class.negative]="final < 0">
+                      {{ formatMod(final) }}
+                    </span>
+                    @if (racial !== 0) {
+                      <small class="attr-breakdown">
+                        ({{ formatMod(base) }} {{ racial >= 0 ? '+' : '' }}{{ racial }} racial)
+                      </small>
+                    }
+                  </p>
+                }
+              </div>
+
+              <!-- Recursos estimados -->
+              @if (selectedClass) {
+                <div class="review-block">
+                  <h4>Recursos (nível {{ form.controls.level.value }})</h4>
+                  <p><strong>PV:</strong> {{ previewHp }}</p>
+                  <p><strong>PM:</strong> {{ previewMp }}</p>
+                  <p><strong>Defesa:</strong> {{ previewDefense }}</p>
+                  <p class="review-note">Atributo-chave: {{ selectedClass.key_attribute }}</p>
+                  @if (selectedClass.initial_skills) {
+                    <p class="review-note">Perícias iniciais: {{ selectedClass.initial_skills }}</p>
+                  }
+                </div>
+              }
+
+              <!-- Benefícios de Origem -->
+              @if (selectedBenefits().length > 0) {
+                <div class="review-block">
+                  <h4>Benefícios de Origem</h4>
+                  @for (b of selectedBenefits(); track b) {
+                    <p>• {{ b }}</p>
+                  }
+                </div>
+              }
+
+              <!-- Poderes -->
+              @if (selectedPowers().length > 0) {
+                <div class="review-block">
+                  <h4>Poderes de Classe</h4>
+                  @for (p of selectedPowers(); track p) {
+                    <p>• {{ p }}</p>
+                  }
+                </div>
+              }
+
+              <!-- Magias -->
+              @if (selectedSpells().length > 0) {
+                <div class="review-block">
+                  <h4>Magias Iniciais</h4>
+                  @for (s of selectedSpells(); track s) {
+                    <p>• {{ s }}</p>
+                  }
+                </div>
+              }
+
+              <!-- Detalhes opcionais -->
+              @if (form.controls.deity.value || form.controls.concept.value) {
+                <div class="review-block">
+                  <h4>Detalhes</h4>
+                  @if (form.controls.deity.value) {
+                    <p><strong>Divindade:</strong> {{ form.controls.deity.value }}</p>
+                  }
+                  @if (form.controls.concept.value) {
+                    <p><strong>Conceito:</strong> {{ form.controls.concept.value }}</p>
+                  }
+                </div>
+              }
+            </div>
+          </div>
+        }
+
+        <!-- Navegação -->
+        <div class="form-nav">
+          @if (stepIndex() > 0) {
+            <button type="button" class="btn-ghost" (click)="prev()">← Voltar</button>
+          }
+          <span class="spacer"></span>
+          @if (stepIndex() < steps().length - 1) {
+            <button type="button" class="btn-primary" [disabled]="!canProceed()" (click)="next()">
+              Próximo →
+            </button>
+          } @else {
+            <button type="submit" class="btn-primary" [disabled]="submitting() || form.invalid">
+              @if (submitting()) { Salvando... } @else { Criar Personagem }
+            </button>
+          }
+        </div>
+
+      </form>
+    </div>
+  }
+</div>

@@ -1,0 +1,136 @@
+<div class="page">
+  <header class="page-header">
+    <div class="header-brand">
+      <span class="brand-name">CriaT20</span>
+      <span class="brand-sub">Tormenta 20</span>
+    </div>
+    <div class="header-user">
+      <span class="user-greeting">{{ auth.currentUser()?.name }}</span>
+      <a routerLink="/personagens/novo" class="btn-primary">+ Novo Personagem</a>
+      <button class="btn-ghost" (click)="logout()">Sair</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+    <div class="section-title">
+      <h2>Meus Personagens</h2>
+      @if (characters().length > 0) {
+        <span class="section-count">{{ characters().length }} personagem{{ characters().length !== 1 ? 's' : '' }}</span>
+      }
+    </div>
+
+    @if (loading()) {
+      <div class="loading-state">
+        <div class="loading-dot"></div>
+        <span>Carregando personagens...</span>
+      </div>
+    } @else if (error()) {
+      <p class="alert-error">{{ error() }}</p>
+    } @else if (characters().length === 0) {
+      <div class="empty-state">
+        <div class="empty-icon">⚔</div>
+        <p class="empty-title">Nenhum personagem ainda</p>
+        <p class="empty-sub">Comece sua jornada em Arton criando seu primeiro aventureiro.</p>
+        <a routerLink="/personagens/novo" class="btn-primary">Criar meu primeiro personagem</a>
+      </div>
+    } @else {
+      <div class="character-grid">
+        @for (char of characters(); track char.id) {
+          <div class="character-card">
+
+            <!-- Cabeçalho -->
+            <div class="card-top">
+              <div class="card-avatar">
+                @if (char.avatar_url) {
+                  <img [src]="char.avatar_url" alt="{{ char.name }}" class="card-avatar-img" />
+                } @else {
+                  <div class="card-avatar-fallback">⚔</div>
+                }
+              </div>
+              <div class="card-name-area">
+                <h3 class="card-name">{{ char.name }}</h3>
+                <span class="card-concept">{{ char.concept || (char.race.name + ' ' + char.character_class.name) }}</span>
+              </div>
+              <span class="card-level">Nível {{ char.level }}</span>
+            </div>
+
+            <!-- Identidade -->
+            <div class="card-identity">
+              <div class="identity-item">
+                <span class="identity-label">Raça</span>
+                <span class="identity-val">{{ char.race.name }}</span>
+              </div>
+              <div class="identity-item">
+                <span class="identity-label">Classe</span>
+                <span class="identity-val">{{ char.character_class.name }}</span>
+              </div>
+              <div class="identity-item">
+                <span class="identity-label">Origem</span>
+                <span class="identity-val">{{ char.origin.name }}</span>
+              </div>
+              @if (char.deity) {
+                <div class="identity-item">
+                  <span class="identity-label">Divindade</span>
+                  <span class="identity-val">{{ char.deity }}</span>
+                </div>
+              }
+            </div>
+
+            <!-- Atributos -->
+            <div class="card-attrs">
+              <div class="attr-chip">
+                <span class="attr-chip-label">For</span>
+                <span class="attr-chip-val">{{ char.strength >= 0 ? '+' : '' }}{{ char.strength }}</span>
+              </div>
+              <div class="attr-chip">
+                <span class="attr-chip-label">Des</span>
+                <span class="attr-chip-val">{{ char.dexterity >= 0 ? '+' : '' }}{{ char.dexterity }}</span>
+              </div>
+              <div class="attr-chip">
+                <span class="attr-chip-label">Con</span>
+                <span class="attr-chip-val">{{ char.constitution >= 0 ? '+' : '' }}{{ char.constitution }}</span>
+              </div>
+              <div class="attr-chip">
+                <span class="attr-chip-label">Int</span>
+                <span class="attr-chip-val">{{ char.intelligence >= 0 ? '+' : '' }}{{ char.intelligence }}</span>
+              </div>
+              <div class="attr-chip">
+                <span class="attr-chip-label">Sab</span>
+                <span class="attr-chip-val">{{ char.wisdom >= 0 ? '+' : '' }}{{ char.wisdom }}</span>
+              </div>
+              <div class="attr-chip">
+                <span class="attr-chip-label">Car</span>
+                <span class="attr-chip-val">{{ char.charisma >= 0 ? '+' : '' }}{{ char.charisma }}</span>
+              </div>
+            </div>
+
+            <!-- Recursos -->
+            <div class="card-stats">
+              <div class="stat">
+                <span class="stat-label">PV</span>
+                <span class="stat-value hp">{{ char.max_hp }}</span>
+              </div>
+              <div class="stat-divider"></div>
+              <div class="stat">
+                <span class="stat-label">PM</span>
+                <span class="stat-value mp">{{ char.max_mp }}</span>
+              </div>
+              <div class="stat-divider"></div>
+              <div class="stat">
+                <span class="stat-label">Defesa</span>
+                <span class="stat-value def">{{ char.defense }}</span>
+              </div>
+            </div>
+
+            <!-- Rodapé -->
+            <div class="card-footer">
+              <button class="btn-danger" (click)="delete(char.id)">Remover</button>
+              <a [routerLink]="['/personagens', char.id]" class="btn-primary btn-sm">Abrir Ficha</a>
+            </div>
+
+          </div>
+        }
+      </div>
+    }
+  </main>
+</div>

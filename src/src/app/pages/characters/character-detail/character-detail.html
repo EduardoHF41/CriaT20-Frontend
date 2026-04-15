@@ -1,0 +1,626 @@
+<div class="sheet-page">
+
+  <!-- ── Loading ──────────────────────────────────────────────────── -->
+  @if (loading()) {
+    <div class="sheet-loading">
+      <div class="loading-dot"></div>
+      <span>Carregando ficha...</span>
+    </div>
+
+  } @else if (error()) {
+    <div class="sheet-error">
+      <p class="alert-error">{{ error() }}</p>
+      <a routerLink="/personagens" class="btn-ghost">← Voltar</a>
+    </div>
+
+  } @else if (character(); as char) {
+
+    <!-- ── Header ───────────────────────────────────────────────────── -->
+    <header class="sheet-header">
+      <a routerLink="/personagens" class="btn-ghost btn-sm">&larr; Voltar</a>
+
+      <!-- Avatar -->
+      <label class="avatar-wrap" title="Clique para alterar a imagem">
+        <input
+          type="file"
+          accept="image/*"
+          class="avatar-file-input"
+          (change)="onAvatarFileSelected($event)"
+        />
+        @if (char.avatar_url && !uploadService.state().uploading) {
+          <img [src]="char.avatar_url" alt="Avatar" class="avatar-img" />
+        } @else if (uploadService.state().uploading) {
+          <div class="avatar-placeholder uploading">
+            <span class="avatar-progress">{{ uploadService.state().progress }}%</span>
+          </div>
+        } @else {
+          <div class="avatar-placeholder">
+            <span class="avatar-icon">⚔</span>
+          </div>
+        }
+        <span class="avatar-edit-badge">✎</span>
+      </label>
+
+      <div class="sheet-identity">
+        <span class="sheet-name">{{ char.name }}</span>
+        <span class="sheet-meta">{{ char.race.name }} · {{ char.character_class.name }} · Nível {{ char.level }}</span>
+      </div>
+
+      <div class="header-resources">
+        <div class="hud-resource">
+          <span class="hud-label hp-color">PV</span>
+          <div class="hud-bar-wrap">
+            <div class="hud-bar hp-fill" [style.width.%]="hpPercent"></div>
+          </div>
+          <span class="hud-fraction hp-color">{{ currentHp() }}<span class="hud-max">/{{ char.max_hp }}</span></span>
+        </div>
+        <div class="hud-resource">
+          <span class="hud-label mp-color">PM</span>
+          <div class="hud-bar-wrap">
+            <div class="hud-bar mp-fill" [style.width.%]="mpPercent"></div>
+          </div>
+          <span class="hud-fraction mp-color">{{ currentMp() }}<span class="hud-max">/{{ char.max_mp }}</span></span>
+        </div>
+        <div class="hud-badges">
+          <span class="hud-badge">
+            <span class="hud-badge-label">DEF</span>
+            <span class="hud-badge-val">{{ char.defense }}</span>
+          </span>
+          <span class="hud-badge">
+            <span class="hud-badge-label">DESL</span>
+            <span class="hud-badge-val">{{ char.displacement }}</span>
+          </span>
+          @if (saving()) {
+            <span class="saving-dot" title="Salvando..."></span>
+          }
+        </div>
+      </div>
+
+      <div class="header-brand">
+        <span class="brand-name">CriaT20</span>
+        <span class="brand-sub">Tormenta 20</span>
+      </div>
+    </header>
+
+    <!-- ── Tab navigation ───────────────────────────────────────────── -->
+    <nav class="tab-nav">
+      @for (tab of TABS; track tab.key) {
+        <button
+          class="tab-btn"
+          [class.active]="activeTab() === tab.key"
+          (click)="activeTab.set(tab.key)"
+        >{{ tab.label }}</button>
+      }
+    </nav>
+
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <!--  Tab content                                                    -->
+    <!-- ══════════════════════════════════════════════════════════════ -->
+    <main class="tab-content">
+
+      <!-- ════════════════════════ COMBATE ════════════════════════════ -->
+      @if (activeTab() === 'combate') {
+        <div class="tab-pane combate-pane">
+
+          <!-- HP / MP panels -->
+          <div class="resource-panels">
+
+            <div class="resource-panel">
+              <h3 class="panel-title hp-color">Pontos de Vida</h3>
+              <div class="adjuster">
+                <button class="adj-btn dmg" (click)="adjustHp(-10)">−10</button>
+                <button class="adj-btn dmg" (click)="adjustHp(-5)">−5</button>
+                <button class="adj-btn dmg" (click)="adjustHp(-1)">−1</button>
+                <div class="adj-value hp-color">
+                  {{ currentHp() }}<span class="adj-max">/{{ char.max_hp }}</span>
+                </div>
+                <button class="adj-btn heal" (click)="adjustHp(+1)">+1</button>
+                <button class="adj-btn heal" (click)="adjustHp(+5)">+5</button>
+                <button class="adj-btn heal" (click)="adjustHp(+10)">+10</button>
+              </div>
+              <button class="btn-ghost btn-sm" (click)="fullHeal()">Curar tudo</button>
+            </div>
+
+            <div class="resource-panel">
+              <h3 class="panel-title mp-color">Pontos de Mana</h3>
+              <div class="adjuster">
+                <button class="adj-btn dmg" (click)="adjustMp(-5)">−5</button>
+                <button class="adj-btn dmg" (click)="adjustMp(-1)">−1</button>
+                <div class="adj-value mp-color">
+                  {{ currentMp() }}<span class="adj-max">/{{ char.max_mp }}</span>
+                </div>
+                <button class="adj-btn heal" (click)="adjustMp(+1)">+1</button>
+                <button class="adj-btn heal" (click)="adjustMp(+5)">+5</button>
+              </div>
+              <button class="btn-ghost btn-sm" (click)="fullRestoreMp()">Recuperar tudo</button>
+            </div>
+
+          </div>
+
+          <!-- Weapons -->
+          <div class="sheet-card">
+            <div class="sheet-card-header">
+              <h3>Armas</h3>
+              <button class="btn-ghost btn-sm" (click)="showAddWeapon.update(v => !v)">
+                {{ showAddWeapon() ? 'Cancelar' : '+ Adicionar' }}
+              </button>
+            </div>
+
+            @if (showAddWeapon()) {
+              <form class="add-form" [formGroup]="weaponForm" (ngSubmit)="addWeapon()">
+                <div class="form-row">
+                  <div class="field">
+                    <label>Nome</label>
+                    <input type="text" formControlName="name" placeholder="Ex: Espada Longa" />
+                  </div>
+                  <div class="field field-sm">
+                    <label>Tipo</label>
+                    <select formControlName="type">
+                      <option value="melee">Corpo a corpo</option>
+                      <option value="ranged">À distância</option>
+                      <option value="magic">Mágico</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="field field-sm">
+                    <label>Bônus Ataque</label>
+                    <input type="number" formControlName="attack_bonus" />
+                  </div>
+                  <div class="field field-sm">
+                    <label>Dado de Dano</label>
+                    <input type="text" formControlName="damage_dice" placeholder="1d8" />
+                  </div>
+                  <div class="field field-sm">
+                    <label>Bônus Dano</label>
+                    <input type="number" formControlName="damage_bonus" />
+                  </div>
+                  <div class="field field-sm">
+                    <label>Crítico</label>
+                    <input type="text" formControlName="critical" placeholder="20/×2" />
+                  </div>
+                </div>
+                <button type="submit" class="btn-primary" [disabled]="weaponForm.invalid">Adicionar</button>
+              </form>
+            }
+
+            @if (weapons().length === 0 && !showAddWeapon()) {
+              <p class="empty-list">Nenhuma arma cadastrada.</p>
+            }
+            @for (w of weapons(); track w.id) {
+              <div class="weapon-row">
+                <div class="weapon-info">
+                  <span class="weapon-name">{{ w.name }}</span>
+                  <span class="weapon-stats">
+                    {{ w.damage_dice }}{{ w.damage_bonus !== 0 ? formatMod(w.damage_bonus) : '' }}
+                    &nbsp;·&nbsp;Crítico {{ w.critical }}
+                  </span>
+                </div>
+                <div class="weapon-actions">
+                  <button class="roll-btn" (click)="rollAttack(w)">
+                    Atacar <span class="roll-mod">{{ formatMod(w.attack_bonus) }}</span>
+                  </button>
+                  <button class="roll-btn roll-dmg" (click)="rollDamage(w)">Dano</button>
+                  <button class="icon-btn danger" (click)="removeWeapon(w.id)" title="Remover">×</button>
+                </div>
+              </div>
+            }
+          </div>
+
+        </div>
+      }
+
+      <!-- ════════════════════════ DADOS ══════════════════════════════ -->
+      @if (activeTab() === 'dados') {
+        <div class="tab-pane dados-pane">
+
+          <div class="dice-controls">
+            <div class="dice-inputs">
+              <label class="dice-field">
+                <span>Qtd.</span>
+                <input
+                  type="number" min="1" max="20"
+                  [value]="diceCount()"
+                  (input)="diceCount.set(+$any($event.target).value)"
+                  class="dice-number"
+                />
+              </label>
+              <label class="dice-field">
+                <span>Bônus</span>
+                <input
+                  type="number"
+                  [value]="diceModifier()"
+                  (input)="diceModifier.set(+$any($event.target).value)"
+                  class="dice-number"
+                />
+              </label>
+            </div>
+            <div class="dice-buttons">
+              @for (s of DICE_TYPES; track s) {
+                <button class="dice-btn" (click)="rollDice(s)">d{{ s }}</button>
+              }
+              <button class="dice-btn dice-btn-100" (click)="rollD100()">d100</button>
+            </div>
+          </div>
+
+          <!-- Last roll result -->
+          @if (lastRoll(); as roll) {
+            <div class="roll-result">
+              <div class="roll-label">{{ roll.label }}</div>
+
+              <div class="roll-faces">
+                @if (roll.rolls[0].sides === 100) {
+                  <!-- d100: show tens + units -->
+                  <div class="d100-display">
+                    <div class="d100-die">
+                      <span class="d100-face">{{ roll.rolls[0].results[0] === 0 ? '00' : roll.rolls[0].results[0] }}</span>
+                      <span class="d100-sublabel">Dezenas</span>
+                    </div>
+                    <span class="d100-sep">+</span>
+                    <div class="d100-die">
+                      <span class="d100-face">{{ roll.rolls[0].results[1] }}</span>
+                      <span class="d100-sublabel">Unidades</span>
+                    </div>
+                  </div>
+                } @else {
+                  @for (group of roll.rolls; track $index) {
+                    @for (val of group.results; track $index) {
+                      <span
+                        class="die-face"
+                        [class.crit]="group.sides === 20 && val === 20"
+                        [class.fumble]="group.sides === 20 && val === 1"
+                      >{{ val }}</span>
+                    }
+                  }
+                }
+              </div>
+
+              @if (roll.modifier !== 0) {
+                <div class="roll-modifier">{{ formatMod(roll.modifier) }}</div>
+              }
+              <div class="roll-total">{{ roll.total }}</div>
+              @if (roll.rolls[0].sides === 20 && roll.rolls[0].results[0] === 20) {
+                <div class="roll-crit-label">Acerto Crítico!</div>
+              }
+              @if (roll.rolls[0].sides === 20 && roll.rolls[0].results[0] === 1) {
+                <div class="roll-fumble-label">Falha Crítica!</div>
+              }
+            </div>
+          }
+
+          <!-- History -->
+          @if (diceService.history().length > 0) {
+            <div class="roll-history">
+              <h4>Histórico</h4>
+              <div class="history-list">
+                @for (item of diceService.history(); track item.timestamp) {
+                  <div class="history-row">
+                    <span class="h-label">{{ item.label }}</span>
+                    <span class="h-total">{{ item.total }}</span>
+                  </div>
+                }
+              </div>
+            </div>
+          }
+
+        </div>
+      }
+
+      <!-- ════════════════════════ ATRIBUTOS ══════════════════════════ -->
+      @if (activeTab() === 'atributos') {
+        <div class="tab-pane atributos-pane">
+
+          <div class="sheet-card">
+            <h3 class="card-section-title">Atributos</h3>
+            <div class="attrs-grid">
+              @for (key of ATTR_KEYS; track key) {
+                <div class="attr-block">
+                  <span class="attr-abbr">{{ ATTR_META[key].abbr }}</span>
+                  <span
+                    class="attr-val"
+                    [class.positive]="getAttrVal(key) > 0"
+                    [class.negative]="getAttrVal(key) < 0"
+                  >{{ formatMod(getAttrVal(key)) }}</span>
+                  <span class="attr-name">{{ ATTR_META[key].label }}</span>
+                  <button class="roll-btn-mini" (click)="rollAttr(key)" title="Rolar 1d20 + {{ ATTR_META[key].abbr }}">d20</button>
+                </div>
+              }
+            </div>
+          </div>
+
+          <div class="sheet-card">
+            <h3 class="card-section-title">Perícias</h3>
+            <div class="skills-list">
+              @for (skill of SKILLS; track skill.name) {
+                <div class="skill-row" [class.trained]="isTrained(skill.name)">
+                  <span class="skill-dot" [title]="isTrained(skill.name) ? 'Treinado (+5)' : 'Não treinado'"></span>
+                  <span class="skill-name">{{ skill.name }}</span>
+                  <span class="skill-attr">{{ ATTR_META[skill.attr].abbr }}</span>
+                  <span class="skill-bonus" [class.positive]="getSkillBonus(skill) > 0">
+                    {{ formatMod(getSkillBonus(skill)) }}
+                  </span>
+                  <button class="roll-btn-mini" (click)="rollSkill(skill)">d20</button>
+                </div>
+              }
+            </div>
+          </div>
+
+        </div>
+      }
+
+      <!-- ════════════════════════ MAGIAS ═════════════════════════════ -->
+      @if (activeTab() === 'magias') {
+        <div class="tab-pane magias-pane">
+          <div class="sheet-card">
+            <div class="sheet-card-header">
+              <h3>Magias <span class="pm-badge">{{ currentMp() }}/{{ char.max_mp }} PM</span></h3>
+              <button class="btn-ghost btn-sm" (click)="showAddSpell.update(v => !v)">
+                {{ showAddSpell() ? 'Cancelar' : '+ Adicionar' }}
+              </button>
+            </div>
+
+            @if (showAddSpell()) {
+              <form class="add-form" [formGroup]="spellForm" (ngSubmit)="addSpell()">
+                <div class="form-row">
+                  <div class="field">
+                    <label>Nome</label>
+                    <input type="text" formControlName="name" placeholder="Ex: Bola de Fogo" />
+                  </div>
+                  <div class="field field-sm">
+                    <label>Custo (PM)</label>
+                    <input type="number" formControlName="mp_cost" min="0" />
+                  </div>
+                  <div class="field field-sm">
+                    <label>Efeito</label>
+                    <select formControlName="effect_type">
+                      <option value="damage">Dano</option>
+                      <option value="healing">Cura</option>
+                      <option value="utility">Utilidade</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-row">
+                  <div class="field field-sm">
+                    <label>Dado de dano/cura</label>
+                    <input type="text" formControlName="damage_dice" placeholder="Ex: 2d6 (vazio = n/a)" />
+                  </div>
+                  <div class="field field-sm">
+                    <label>Bônus</label>
+                    <input type="number" formControlName="damage_bonus" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Descrição</label>
+                  <textarea formControlName="description" rows="3" placeholder="Efeito da magia..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary" [disabled]="spellForm.invalid">Adicionar</button>
+              </form>
+            }
+
+            @if (spells().length === 0 && !showAddSpell()) {
+              <p class="empty-list">Nenhuma magia cadastrada.</p>
+            }
+            @for (spell of spells(); track spell.id) {
+              <div class="spell-row" [class.no-mp]="currentMp() < spell.mp_cost">
+                <div class="spell-info">
+                  <span class="spell-name">{{ spell.name }}</span>
+                  <span class="spell-meta">
+                    {{ spell.mp_cost }}&nbsp;PM
+                    @if (spell.damage_dice) {
+                      &nbsp;·&nbsp;{{ spell.damage_dice }}{{ spell.damage_bonus !== 0 ? formatMod(spell.damage_bonus) : '' }}
+                    }
+                    &nbsp;·&nbsp;
+                    <span class="spell-type">
+                      {{ spell.effect_type === 'damage' ? 'Dano' : spell.effect_type === 'healing' ? 'Cura' : 'Utilidade' }}
+                    </span>
+                  </span>
+                </div>
+                <div class="spell-actions">
+                  <button class="roll-btn" (click)="activeSpell.set(spell)">Usar</button>
+                  <button class="icon-btn danger" (click)="removeSpell(spell.id)" title="Remover">×</button>
+                </div>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ════════════════════════ PODERES ════════════════════════════ -->
+      @if (activeTab() === 'poderes') {
+        <div class="tab-pane poderes-pane">
+          <div class="sheet-card">
+            <div class="sheet-card-header">
+              <h3>Poderes</h3>
+              <button class="btn-ghost btn-sm" (click)="showAddPower.update(v => !v)">
+                {{ showAddPower() ? 'Cancelar' : '+ Adicionar' }}
+              </button>
+            </div>
+
+            @if (showAddPower()) {
+              <form class="add-form" [formGroup]="powerForm" (ngSubmit)="addPower()">
+                <div class="field">
+                  <label>Nome</label>
+                  <input type="text" formControlName="name" placeholder="Ex: Ataque Poderoso" />
+                </div>
+                <div class="field">
+                  <label>Descrição</label>
+                  <textarea formControlName="description" rows="3" placeholder="Efeito do poder..."></textarea>
+                </div>
+                <button type="submit" class="btn-primary" [disabled]="powerForm.invalid">Adicionar</button>
+              </form>
+            }
+
+            @if (powers().length === 0 && !showAddPower()) {
+              <p class="empty-list">Nenhum poder cadastrado.</p>
+            }
+            @for (power of powers(); track power.id) {
+              <div class="power-row" (click)="activePower.set(power)">
+                <span class="power-name">{{ power.name }}</span>
+                <span class="power-chevron">›</span>
+                <button
+                  class="icon-btn danger"
+                  (click)="$event.stopPropagation(); removePower(power.id)"
+                  title="Remover"
+                >×</button>
+              </div>
+            }
+          </div>
+        </div>
+      }
+
+      <!-- ════════════════════════ MOCHILA ════════════════════════════ -->
+      @if (activeTab() === 'mochila') {
+        <div class="tab-pane mochila-pane">
+
+          <!-- Money -->
+          <div class="sheet-card">
+            <h3 class="card-section-title">Dinheiro</h3>
+            <div class="money-row">
+              <label class="money-field">
+                <span class="money-label gold">Ouro</span>
+                <input
+                  type="number" min="0" class="money-input"
+                  [value]="moneyGold()"
+                  (change)="moneyGold.set(+$any($event.target).value); debounceSave()"
+                />
+              </label>
+              <label class="money-field">
+                <span class="money-label silver">Prata</span>
+                <input
+                  type="number" min="0" class="money-input"
+                  [value]="moneySilver()"
+                  (change)="moneySilver.set(+$any($event.target).value); debounceSave()"
+                />
+              </label>
+              <label class="money-field">
+                <span class="money-label copper">Cobre</span>
+                <input
+                  type="number" min="0" class="money-input"
+                  [value]="moneyCopper()"
+                  (change)="moneyCopper.set(+$any($event.target).value); debounceSave()"
+                />
+              </label>
+            </div>
+          </div>
+
+          <!-- Items -->
+          <div class="sheet-card">
+            <div class="sheet-card-header">
+              <h3>Itens</h3>
+              <button class="btn-ghost btn-sm" (click)="showAddItem.update(v => !v)">
+                {{ showAddItem() ? 'Cancelar' : '+ Adicionar' }}
+              </button>
+            </div>
+
+            @if (showAddItem()) {
+              <form class="add-form" [formGroup]="itemForm" (ngSubmit)="addItem()">
+                <div class="form-row">
+                  <div class="field">
+                    <label>Nome</label>
+                    <input type="text" formControlName="name" placeholder="Ex: Poção de Cura" />
+                  </div>
+                  <div class="field field-sm">
+                    <label>Qtd.</label>
+                    <input type="number" formControlName="quantity" min="1" />
+                  </div>
+                  <div class="field field-sm">
+                    <label>Peso (kg)</label>
+                    <input type="number" formControlName="weight" min="0" step="0.5" />
+                  </div>
+                </div>
+                <div class="field">
+                  <label>Descrição</label>
+                  <input type="text" formControlName="description" placeholder="Descrição opcional..." />
+                </div>
+                <button type="submit" class="btn-primary" [disabled]="itemForm.invalid">Adicionar</button>
+              </form>
+            }
+
+            @if (bagItems().length === 0 && !showAddItem()) {
+              <p class="empty-list">Mochila vazia.</p>
+            }
+            @for (item of bagItems(); track item.id) {
+              <div class="item-row">
+                <span class="item-qty">{{ item.quantity }}×</span>
+                <div class="item-info">
+                  <span class="item-name">{{ item.name }}</span>
+                  @if (item.description) {
+                    <span class="item-desc">{{ item.description }}</span>
+                  }
+                </div>
+                @if (item.weight > 0) {
+                  <span class="item-weight">{{ item.weight }}&nbsp;kg</span>
+                }
+                <button class="icon-btn danger" (click)="removeItem(item.id)" title="Remover">×</button>
+              </div>
+            }
+          </div>
+
+        </div>
+      }
+
+    </main><!-- tab-content -->
+
+    <!-- ── Spell modal ──────────────────────────────────────────────── -->
+    @if (activeSpell(); as spell) {
+      <div class="modal-backdrop" (click)="activeSpell.set(null)">
+        <div class="modal-card" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>{{ spell.name }}</h3>
+            <button class="icon-btn" (click)="activeSpell.set(null)">×</button>
+          </div>
+          <div class="modal-body">
+            <div class="modal-badges">
+              <span class="modal-badge mp">{{ spell.mp_cost }} PM</span>
+              <span class="modal-badge">
+                {{ spell.effect_type === 'damage' ? 'Dano' : spell.effect_type === 'healing' ? 'Cura' : 'Utilidade' }}
+              </span>
+              @if (spell.damage_dice) {
+                <span class="modal-badge">
+                  {{ spell.damage_dice }}{{ spell.damage_bonus !== 0 ? formatMod(spell.damage_bonus) : '' }}
+                </span>
+              }
+            </div>
+            @if (spell.description) {
+              <p class="modal-desc">{{ spell.description }}</p>
+            }
+            @if (currentMp() < spell.mp_cost) {
+              <p class="modal-warning">PM insuficiente ({{ currentMp() }} disponível, {{ spell.mp_cost }} necessário)</p>
+            }
+          </div>
+          <div class="modal-footer">
+            <button class="btn-ghost" (click)="activeSpell.set(null)">Cancelar</button>
+            <button
+              class="btn-primary"
+              [disabled]="currentMp() < spell.mp_cost"
+              (click)="castSpell(spell)"
+            >Confirmar — −{{ spell.mp_cost }} PM</button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- ── Power modal ──────────────────────────────────────────────── -->
+    @if (activePower(); as power) {
+      <div class="modal-backdrop" (click)="activePower.set(null)">
+        <div class="modal-card" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <h3>{{ power.name }}</h3>
+            <button class="icon-btn" (click)="activePower.set(null)">×</button>
+          </div>
+          <div class="modal-body">
+            @if (power.description) {
+              <p class="modal-desc">{{ power.description }}</p>
+            } @else {
+              <p class="modal-desc muted">Sem descrição.</p>
+            }
+          </div>
+          <div class="modal-footer">
+            <button class="btn-primary" (click)="activePower.set(null)">Fechar</button>
+          </div>
+        </div>
+      </div>
+    }
+
+  }<!-- @else if character -->
+</div>
