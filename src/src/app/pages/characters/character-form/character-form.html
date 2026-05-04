@@ -15,6 +15,7 @@
   } @else {
     <!-- Stepper -->
     <div class="stepper">
+      <span class="stepper-progress">Passo {{ stepIndex() + 1 }} de {{ steps().length }}</span>
       @for (step of steps(); track step.key; let i = $index) {
         <div class="stepper-item" [class.active]="i === stepIndex()" [class.done]="i < stepIndex()">
           <span class="stepper-number">{{ i + 1 }}</span>
@@ -29,10 +30,10 @@
     <div class="form-body">
       <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
 
-        <!-- STEP 1: Atributos -->
-        @if (currentStep().key === 'attributes') {
+        <!-- STEP 1: Identidade -->
+        @if (currentStep().key === 'identity') {
           <div class="step-section">
-            <h2>Nome e Atributos</h2>
+            <h2>Identidade</h2>
 
             <div class="field">
               <label>Nome do personagem</label>
@@ -42,24 +43,46 @@
               }
             </div>
 
-            <div class="field">
-              <label>Nível</label>
-              <input type="number" formControlName="level" min="1" max="20" />
-            </div>
+            <button
+              type="button"
+              class="advanced-toggle"
+              [attr.aria-expanded]="showAdvanced()"
+              (click)="showAdvanced.update(v => !v)"
+            >
+              <span class="advanced-toggle-chevron" [class.open]="showAdvanced()">›</span>
+              Avançado
+            </button>
+
+            @if (showAdvanced()) {
+              <div class="field">
+                <label>Nível inicial <small>(padrão: 1)</small></label>
+                <input type="number" formControlName="level" min="1" max="20" />
+                @if (form.controls.level.invalid && form.controls.level.touched) {
+                  <span class="field-error">Nível deve estar entre 1 e 20.</span>
+                }
+              </div>
+            }
+          </div>
+        }
+
+        <!-- STEP 2: Atributos -->
+        @if (currentStep().key === 'attributes') {
+          <div class="step-section">
+            <h2>Atributos</h2>
 
             <div class="field">
               <label>Método de distribuição</label>
               <div class="method-cards">
                 <label class="method-card" [class.selected]="form.controls.attribute_method.value === 'point_buy'">
                   <input type="radio" formControlName="attribute_method" value="point_buy" />
-                  <span class="method-card-icon">⚖️</span>
+                  <span class="method-card-icon"><app-icon name="scales" /></span>
                   <span class="method-card-title">Por Pontos</span>
                   <span class="method-card-desc">Distribua 10 pontos livremente. Intervalo: −1 a +4. Bônus altos custam mais.</span>
                   <span class="method-card-tag">Orçamento: 10 pts</span>
                 </label>
                 <label class="method-card" [class.selected]="form.controls.attribute_method.value === 'rolled'">
                   <input type="radio" formControlName="attribute_method" value="rolled" />
-                  <span class="method-card-icon">🎲</span>
+                  <span class="method-card-icon"><app-icon name="dice" /></span>
                   <span class="method-card-title">Por Rolagem</span>
                   <span class="method-card-desc">Role 4d6, descarte o menor dado e converta o resultado em modificador. Máx. +5.</span>
                   <span class="method-card-tag">Soma mínima: +6</span>
@@ -74,7 +97,7 @@
                   class="btn-roll-attrs"
                   (click)="rollAttributes()"
                 >
-                  🎲 Rolar Atributos
+                  <app-icon name="dice" /> Rolar Atributos
                 </button>
                 <span class="roll-attrs-hint">4d6 descarta menor · converte em mod · máx +5</span>
               </div>
@@ -218,17 +241,19 @@
 
             <div class="selection-grid">
               @for (power of availablePowers; track power.name) {
-                <div
+                <button
+                  type="button"
                   class="selection-card"
                   [class.selected]="isPowerSelected(power.name)"
+                  [attr.aria-pressed]="isPowerSelected(power.name)"
                   (click)="togglePower(power.name)"
                 >
-                  <div class="selection-card-header">
+                  <span class="selection-card-header">
                     <span class="selection-card-name">{{ power.name }}</span>
                     <span class="selection-check" [class.checked]="isPowerSelected(power.name)">✓</span>
-                  </div>
-                  <p class="selection-card-desc">{{ power.description }}</p>
-                </div>
+                  </span>
+                  <span class="selection-card-desc">{{ power.description }}</span>
+                </button>
               }
             </div>
 
@@ -250,21 +275,23 @@
 
             <div class="selection-grid">
               @for (spell of availableSpells; track spell.name) {
-                <div
+                <button
+                  type="button"
                   class="selection-card spell-card"
                   [class.selected]="isSpellSelected(spell.name)"
+                  [attr.aria-pressed]="isSpellSelected(spell.name)"
                   (click)="toggleSpell(spell.name)"
                 >
-                  <div class="selection-card-header">
+                  <span class="selection-card-header">
                     <span class="selection-card-name">{{ spell.name }}</span>
-                    <div class="spell-card-meta">
+                    <span class="spell-card-meta">
                       <span class="spell-circle">{{ spell.circle }}° Círculo</span>
                       <span class="spell-cost">{{ spell.mp_cost }} PM</span>
-                    </div>
+                    </span>
                     <span class="selection-check" [class.checked]="isSpellSelected(spell.name)">✓</span>
-                  </div>
-                  <p class="selection-card-desc">{{ spell.description }}</p>
-                </div>
+                  </span>
+                  <span class="selection-card-desc">{{ spell.description }}</span>
+                </button>
               }
             </div>
 

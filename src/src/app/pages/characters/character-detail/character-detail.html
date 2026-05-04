@@ -35,10 +35,10 @@
           </div>
         } @else {
           <div class="avatar-placeholder">
-            <span class="avatar-icon">⚔</span>
+            <span class="avatar-icon"><app-icon name="swords" /></span>
           </div>
         }
-        <span class="avatar-edit-badge">✎</span>
+        <span class="avatar-edit-badge"><app-icon name="pencil" /></span>
       </label>
 
       <div class="sheet-identity">
@@ -454,12 +454,19 @@
               <p class="empty-list">Nenhum poder cadastrado.</p>
             }
             @for (power of powers(); track power.id) {
-              <div class="power-row" (click)="activePower.set(power)">
-                <span class="power-name">{{ power.name }}</span>
-                <span class="power-chevron">›</span>
+              <div class="power-row">
                 <button
+                  type="button"
+                  class="power-row-main"
+                  (click)="activePower.set(power)"
+                >
+                  <span class="power-name">{{ power.name }}</span>
+                  <span class="power-chevron">›</span>
+                </button>
+                <button
+                  type="button"
                   class="icon-btn danger"
-                  (click)="$event.stopPropagation(); removePower(power.id)"
+                  (click)="removePower(power.id)"
                   title="Remover"
                 >×</button>
               </div>

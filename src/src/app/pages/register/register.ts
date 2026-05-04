@@ -3,6 +3,8 @@ import { AbstractControl, FormBuilder, ReactiveFormsModule, ValidationErrors, Va
 import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { IconComponent } from '../../components/icon/icon';
+import { ToastService } from '../../services/toast.service';
 
 function passwordsMatch(control: AbstractControl): ValidationErrors | null {
   const parent = control.parent;
@@ -14,7 +16,7 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './register.html',
   styleUrl: './register.css',
 })
@@ -22,6 +24,7 @@ export class RegisterComponent {
   private fb = inject(FormBuilder);
   private auth = inject(AuthService);
   private router = inject(Router);
+  private toast = inject(ToastService);
 
   form = this.fb.nonNullable.group({
     name: ['', [Validators.required, Validators.minLength(2), Validators.maxLength(100)]],
@@ -43,7 +46,10 @@ export class RegisterComponent {
     this.error.set('');
 
     this.auth.register(this.form.getRawValue()).subscribe({
-      next: () => this.router.navigate(['/personagens']),
+      next: () => {
+        this.toast.success('Conta criada com sucesso! Bem-vindo a Arton.');
+        this.router.navigate(['/personagens']);
+      },
       error: (err: HttpErrorResponse) => {
         if (err.status === 422 && err.error?.errors) {
           const msgs = Object.values(err.error.errors).flat().join(' ');

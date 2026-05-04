@@ -6,7 +6,9 @@
     </div>
     <div class="header-user">
       <span class="user-greeting">{{ auth.currentUser()?.name }}</span>
-      <a routerLink="/personagens/novo" class="btn-primary">+ Novo Personagem</a>
+      <a routerLink="/personagens/novo" class="btn-primary btn-new-char" aria-label="Novo personagem">
+        <span aria-hidden="true">+</span><span class="btn-label-md">&nbsp;Novo</span><span class="btn-label-full">&nbsp;Personagem</span>
+      </a>
       <button class="btn-ghost" (click)="logout()">Sair</button>
     </div>
   </header>
@@ -28,7 +30,7 @@
       <p class="alert-error">{{ error() }}</p>
     } @else if (characters().length === 0) {
       <div class="empty-state">
-        <div class="empty-icon">⚔</div>
+        <div class="empty-icon"><app-icon name="swords" /></div>
         <p class="empty-title">Nenhum personagem ainda</p>
         <p class="empty-sub">Comece sua jornada em Arton criando seu primeiro aventureiro.</p>
         <a routerLink="/personagens/novo" class="btn-primary">Criar meu primeiro personagem</a>
@@ -44,7 +46,7 @@
                 @if (char.avatar_url) {
                   <img [src]="char.avatar_url" alt="{{ char.name }}" class="card-avatar-img" />
                 } @else {
-                  <div class="card-avatar-fallback">⚔</div>
+                  <div class="card-avatar-fallback"><app-icon name="swords" /></div>
                 }
               </div>
               <div class="card-name-area">
@@ -124,7 +126,7 @@
 
             <!-- Rodapé -->
             <div class="card-footer">
-              <button class="btn-danger" (click)="delete(char.id)">Remover</button>
+              <button class="btn-danger" (click)="delete(char)">Remover</button>
               <a [routerLink]="['/personagens', char.id]" class="btn-primary btn-sm">Abrir Ficha</a>
             </div>
 

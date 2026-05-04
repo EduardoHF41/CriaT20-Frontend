@@ -12,10 +12,13 @@ import {
   AttributeModifiers,
 } from '../../../services/character.service';
 import { HttpErrorResponse } from '@angular/common/http';
+import { IconComponent } from '../../../components/icon/icon';
+import { ToastService } from '../../../services/toast.service';
 
-type Step = 'attributes' | 'race' | 'class' | 'origin' | 'powers' | 'spells' | 'details' | 'review';
+type Step = 'identity' | 'attributes' | 'race' | 'class' | 'origin' | 'powers' | 'spells' | 'details' | 'review';
 
 const ALL_STEPS: { key: Step; title: string }[] = [
+  { key: 'identity',   title: 'Identidade' },
   { key: 'attributes', title: 'Atributos' },
   { key: 'race',       title: 'Raça' },
   { key: 'class',      title: 'Classe' },
@@ -30,7 +33,7 @@ type AttrKey = 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wis
 
 @Component({
   selector: 'app-character-form',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './character-form.html',
   styleUrl: './character-form.css',
 })
@@ -38,6 +41,7 @@ export class CharacterFormComponent implements OnInit {
   private fb = inject(FormBuilder);
   private characterService = inject(CharacterService);
   private router = inject(Router);
+  private toast = inject(ToastService);
 
   stepIndex = signal(0);
 
@@ -351,7 +355,8 @@ export class CharacterFormComponent implements OnInit {
   canProceed(): boolean {
     const step = this.currentStep().key;
     const f = this.form.controls;
-    if (step === 'attributes') return f.name.valid && f.attribute_method.valid;
+    if (step === 'identity')   return f.name.valid && f.level.valid;
+    if (step === 'attributes') return f.attribute_method.valid;
     if (step === 'race')       return f.race_id.value > 0;
     if (step === 'class')      return f.class_id.value > 0;
     if (step === 'origin')     return f.origin_id.value > 0;
@@ -359,6 +364,9 @@ export class CharacterFormComponent implements OnInit {
     if (step === 'spells')     return this.selectedSpells().length === this.initialSpells;
     return true;
   }
+
+  /** Toggle de "Avançado" no step 1 — controla a visibilidade do campo Nível. */
+  showAdvanced = signal(false);
 
   // ── Submissão ────────────────────────────────────────────────────────────────
 
@@ -373,7 +381,11 @@ export class CharacterFormComponent implements OnInit {
       powers: this.selectedPowers(),
       spells: this.selectedSpells(),
     }).subscribe({
-      next: () => this.router.navigate(['/personagens']),
+      next: () => {
+        const name = this.form.controls.name.value;
+        this.toast.success(`Personagem "${name}" criado!`);
+        this.router.navigate(['/personagens']);
+      },
       error: (err: HttpErrorResponse) => {
         if (err.status === 422 && err.error?.errors) {
           this.error.set(Object.values(err.error.errors).flat().join(' '));

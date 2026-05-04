@@ -11,6 +11,8 @@ import {
 } from '../../../services/character.service';
 import { DiceService, DiceRollResult } from '../../../services/dice.service';
 import { ImageUploadService } from '../../../services/image-upload.service';
+import { ConfirmService } from '../../../services/confirm.service';
+import { IconComponent } from '../../../components/icon/icon';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -63,7 +65,7 @@ const T20_SKILLS: T20Skill[] = [
 
 @Component({
   selector: 'app-character-detail',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent],
   templateUrl: './character-detail.html',
   styleUrl: './character-detail.css',
 })
@@ -72,6 +74,7 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
   readonly diceService     = inject(DiceService);
   readonly uploadService   = inject(ImageUploadService);
   private fb               = inject(FormBuilder);
+  private confirmService   = inject(ConfirmService);
 
   /** Route param – populated via withComponentInputBinding */
   readonly id = input.required<string>();
@@ -336,7 +339,16 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
     this.debounceSave();
   }
 
-  removeWeapon(id: string): void {
+  async removeWeapon(id: string): Promise<void> {
+    const w = this.weapons().find(x => x.id === id);
+    if (!w) return;
+    const ok = await this.confirmService.ask({
+      title: 'Remover arma?',
+      message: `"${w.name}" será removida da ficha.`,
+      confirmText: 'Remover',
+      danger: true,
+    });
+    if (!ok) return;
     this.weapons.update(list => list.filter(w => w.id !== id));
     this.debounceSave();
   }
@@ -351,7 +363,16 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
     this.debounceSave();
   }
 
-  removeSpell(id: string): void {
+  async removeSpell(id: string): Promise<void> {
+    const s = this.spells().find(x => x.id === id);
+    if (!s) return;
+    const ok = await this.confirmService.ask({
+      title: 'Remover magia?',
+      message: `"${s.name}" será removida do grimório.`,
+      confirmText: 'Remover',
+      danger: true,
+    });
+    if (!ok) return;
     this.spells.update(list => list.filter(s => s.id !== id));
     this.debounceSave();
   }
@@ -383,7 +404,16 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
     this.debounceSave();
   }
 
-  removePower(id: string): void {
+  async removePower(id: string): Promise<void> {
+    const p = this.powers().find(x => x.id === id);
+    if (!p) return;
+    const ok = await this.confirmService.ask({
+      title: 'Remover poder?',
+      message: `"${p.name}" será removido da ficha.`,
+      confirmText: 'Remover',
+      danger: true,
+    });
+    if (!ok) return;
     this.powers.update(list => list.filter(p => p.id !== id));
     this.debounceSave();
   }
@@ -398,7 +428,16 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
     this.debounceSave();
   }
 
-  removeItem(id: string): void {
+  async removeItem(id: string): Promise<void> {
+    const i = this.bagItems().find(x => x.id === id);
+    if (!i) return;
+    const ok = await this.confirmService.ask({
+      title: 'Remover item?',
+      message: `"${i.name}" será removido da mochila.`,
+      confirmText: 'Remover',
+      danger: true,
+    });
+    if (!ok) return;
     this.bagItems.update(list => list.filter(i => i.id !== id));
     this.debounceSave();
   }
