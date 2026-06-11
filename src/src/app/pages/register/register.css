@@ -1,1 +1,5 @@
 /* Shared auth styles are in global styles.css */
+
+.auth-card--wide {
+  max-width: 460px;
+}

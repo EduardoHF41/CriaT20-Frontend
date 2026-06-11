@@ -164,6 +164,165 @@
                 </label>
               }
             </div>
+
+            <!-- Badge de sub-raça confirmada -->
+            @if (hasSubtypes && selectedSubtype()) {
+              <div class="flex-done-badge">
+                <span class="flex-done-icon">✦</span>
+                <span class="flex-done-text">
+                  Sub-raça: <strong>{{ selectedSubtype()! | titlecase }}</strong>
+                  — {{ subtypeModsText(selectedSubtype()!) }}
+                </span>
+                <button type="button" class="flex-done-edit" (click)="showSubtypeModal.set(true)">
+                  Alterar
+                </button>
+              </div>
+            }
+
+            <!-- Aviso se sub-raça ainda não foi escolhida -->
+            @if (hasSubtypes && !selectedSubtype() && form.controls.race_id.value > 0) {
+              <div class="flex-pending-badge" (click)="showSubtypeModal.set(true)">
+                <span>✦ Escolha a variante de <strong>{{ getSelectedRaceName() }}</strong></span>
+                <span class="flex-pending-arrow">→</span>
+              </div>
+            }
+
+            <!-- Badge de confirmação após fechar o modal com seleção completa -->
+            @if (hasFlexibleBonus && flexibleChoices().length === flexibleCount) {
+              <div class="flex-done-badge">
+                <span class="flex-done-icon">✦</span>
+                <span class="flex-done-text">
+                  Bônus +{{ flexibleValue }} aplicado em:
+                  @for (k of flexibleChoices(); track k; let last = $last) {
+                    <strong>{{ abbr(k) }}</strong>{{ !last ? ', ' : '' }}
+                  }
+                </span>
+                <button type="button" class="flex-done-edit" (click)="showFlexModal.set(true)">
+                  Alterar
+                </button>
+              </div>
+            }
+
+            <!-- Aviso se a raça exige escolha mas ainda não foi feita -->
+            @if (hasFlexibleBonus && flexibleChoices().length < flexibleCount && form.controls.race_id.value > 0) {
+              <div class="flex-pending-badge" (click)="showFlexModal.set(true)">
+                <span>✦ Distribua o bônus racial de <strong>{{ getSelectedRaceName() }}</strong></span>
+                <span class="flex-pending-arrow">→</span>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- Modal de escolha de sub-raça (Suraggel etc.) -->
+        @if (showSubtypeModal()) {
+          <div class="flex-modal-backdrop" (click)="showSubtypeModal.set(false)">
+            <div class="flex-modal" (click)="$event.stopPropagation()">
+
+              <div class="flex-modal-header">
+                <span class="flex-modal-icon">✦</span>
+                <div>
+                  <h3 class="flex-modal-title">Variante — {{ getSelectedRaceName() }}</h3>
+                  <p class="flex-modal-subtitle">
+                    Escolha uma das variantes abaixo. Cada uma concede modificadores distintos.
+                  </p>
+                </div>
+              </div>
+
+              <div class="subtype-grid">
+                @for (key of subtypeKeys; track key) {
+                  <button
+                    type="button"
+                    class="subtype-card"
+                    [class.chosen]="selectedSubtype() === key"
+                    (click)="selectedSubtype.set(key)"
+                  >
+                    <span class="subtype-radio">
+                      <span class="subtype-radio-dot"></span>
+                    </span>
+                    <span class="subtype-name">{{ key | titlecase }}</span>
+                    <span class="subtype-mods">{{ subtypeModsText(key) }}</span>
+                  </button>
+                }
+              </div>
+
+              <div class="flex-modal-footer">
+                <span class="flex-modal-count" [class.complete]="selectedSubtype() !== null">
+                  {{ selectedSubtype() ? '1/1 selecionado' : 'Nenhuma variante escolhida' }}
+                </span>
+                <button
+                  type="button"
+                  class="btn-primary"
+                  [disabled]="!selectedSubtype()"
+                  (click)="showSubtypeModal.set(false)"
+                >
+                  Confirmar
+                </button>
+              </div>
+
+            </div>
+          </div>
+        }
+
+        <!-- Modal de bônus racial flexível -->
+        @if (showFlexModal()) {
+          <div class="flex-modal-backdrop" (click)="showFlexModal.set(false)">
+            <div class="flex-modal" (click)="$event.stopPropagation()">
+
+              <div class="flex-modal-header">
+                <span class="flex-modal-icon">✦</span>
+                <div>
+                  <h3 class="flex-modal-title">Bônus Racial — {{ getSelectedRaceName() }}</h3>
+                  <p class="flex-modal-subtitle">
+                    Escolha <strong>{{ flexibleCount }}</strong> atributo{{ flexibleCount !== 1 ? 's' : '' }} para receber
+                    <strong>+{{ flexibleValue }}</strong>
+                    @if (flexibleExclude.length > 0) {
+                      <span class="flex-modal-excl">
+                        (exceto
+                        @for (exc of flexibleExclude; track exc; let last = $last) {
+                          {{ abbr(exc) }}{{ !last ? ', ' : '' }}
+                        })
+                      </span>
+                    }
+                  </p>
+                </div>
+              </div>
+
+              <div class="flex-attr-grid">
+                @for (attr of attrLabels; track attr.key) {
+                  @if (!isFlexExcluded(attr.key)) {
+                    <button
+                      type="button"
+                      class="flex-attr-btn"
+                      [class.chosen]="isFlexChosen(attr.key)"
+                      [disabled]="!isFlexChosen(attr.key) && flexibleChoices().length >= flexibleCount"
+                      (click)="toggleFlexAttr(attr.key)"
+                    >
+                      <span class="flex-attr-abbr">{{ attr.abbr }}</span>
+                      <span class="flex-attr-name">{{ attr.label }}</span>
+                      <span class="flex-attr-bonus">+{{ flexibleValue }}</span>
+                      @if (isFlexChosen(attr.key)) {
+                        <span class="flex-attr-check">✓</span>
+                      }
+                    </button>
+                  }
+                }
+              </div>
+
+              <div class="flex-modal-footer">
+                <span class="flex-modal-count" [class.complete]="flexibleChoices().length === flexibleCount">
+                  {{ flexibleChoices().length }}/{{ flexibleCount }} selecionados
+                </span>
+                <button
+                  type="button"
+                  class="btn-primary"
+                  [disabled]="flexibleChoices().length !== flexibleCount"
+                  (click)="showFlexModal.set(false)"
+                >
+                  Confirmar
+                </button>
+              </div>
+
+            </div>
           </div>
         }
 
@@ -268,9 +427,51 @@
           <div class="step-section">
             <h2>Magias Iniciais</h2>
 
+            <!-- Seletor de escolas (Arcanista=3, Bardo=3, Druida=3) -->
+            @if (hasSchoolSelection) {
+              <div class="school-picker">
+                <div class="school-picker-header">
+                  <svg class="school-picker-icon" viewBox="0 0 20 20" fill="none">
+                    <path d="M10 2L4 5v5c0 3.55 2.55 6.87 6 7.65C13.45 16.87 16 13.55 16 10V5l-6-3z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                  </svg>
+                  <div>
+                    <span class="school-picker-title">Escolha {{ schoolsToChoose }} Escolas de Magia</span>
+                    <span class="school-picker-sub">Você só poderá aprender magias das escolas escolhidas</span>
+                  </div>
+                  <span class="school-chosen-badge" [class.complete]="schoolSelectionComplete">
+                    {{ selectedSpellSchools().length }}/{{ schoolsToChoose }}
+                    @if (schoolSelectionComplete) {
+                      <svg viewBox="0 0 12 12" fill="none" width="10" height="10"><path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                    }
+                  </span>
+                </div>
+                <div class="school-grid">
+                  @for (school of availableSpellSchools; track school) {
+                    <button
+                      type="button"
+                      class="school-card"
+                      [class.chosen]="isSchoolSelected(school)"
+                      [disabled]="!isSchoolSelected(school) && selectedSpellSchools().length >= schoolsToChoose"
+                      (click)="toggleSpellSchool(school)"
+                    >
+                      <span class="school-radio">
+                        <span class="school-radio-dot"></span>
+                      </span>
+                      <span class="school-name">{{ school }}</span>
+                      <span class="school-count">{{ countSpellsForSchool(school) }} magias</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
+
+            @if (!hasSchoolSelection || schoolSelectionComplete) {
             <p class="step-intro">
-              Como <strong>{{ getSelectedClassName() }}</strong> (escola: <strong>{{ selectedClass?.spell_school }}</strong>),
-              você pode conhecer <strong>{{ initialSpells }}</strong> magia{{ initialSpells !== 1 ? 's' : '' }} inicialmente.
+              Como <strong>{{ getSelectedClassName() }}</strong>
+              @if (selectedSpellSchools().length > 0) {
+                — escolas: <strong>{{ selectedSpellSchools().join(', ') }}</strong>
+              }
+              , escolha <strong>{{ initialSpells }}</strong> magia{{ initialSpells !== 1 ? 's' : '' }} iniciais.
             </p>
 
             <div class="selection-grid">
@@ -298,6 +499,172 @@
             <p class="selection-count" [class.complete]="selectedSpells().length === initialSpells">
               Selecionadas: {{ selectedSpells().length }}/{{ initialSpells }}
             </p>
+            } <!-- /if escola selecionada -->
+          </div>
+        }
+
+        <!-- STEP: Perícias -->
+        @if (currentStep().key === 'skills') {
+          <div class="step-section skills-layout">
+
+            <!-- Coluna principal -->
+            <div class="skills-main">
+              <h2>Perícias</h2>
+
+              @if (!skillsData) {
+                <p class="step-intro">Selecione uma classe para ver as perícias disponíveis.</p>
+              } @else {
+
+              <!-- Barra de progresso -->
+              <div class="skills-progress-bar">
+                <div class="skills-progress-fill"
+                  [style.width.%]="(allTrainedSkills.length / (mandatorySkills.length + orGroups.length + freeSkillCount)) * 100">
+                </div>
+              </div>
+
+              <!-- Obrigatórias -->
+              @if (mandatorySkills.length > 0) {
+                <div class="skills-block">
+                  <div class="skills-block-header">
+                    <svg class="skills-block-svg" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <rect x="5" y="9" width="10" height="8" rx="1.5" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="M7 9V6.5a3 3 0 0 1 6 0V9" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                    </svg>
+                    <div>
+                      <span class="skills-block-title">Obrigatórias</span>
+                      <span class="skills-block-sub">Já incluídas automaticamente</span>
+                    </div>
+                  </div>
+                  <div class="skills-pill-row">
+                    @for (skill of mandatorySkills; track skill) {
+                      <span
+                        class="skill-pill skill-pill--locked"
+                        (mouseenter)="hoveredSkill.set(skill)"
+                        (mouseleave)="hoveredSkill.set(null)"
+                      >
+                        <span class="skill-pill-dot"></span>{{ skill }}
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+
+              <!-- Or-groups -->
+              @if (orGroups.length > 0) {
+                @for (group of orGroups; track $index; let gi = $index) {
+                  <div class="skills-block">
+                    <div class="skills-block-header">
+                      <svg class="skills-block-svg" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                        <path d="M10 2L12.4 7.5H18L13.3 11.1L15.1 17L10 13.5L4.9 17L6.7 11.1L2 7.5H7.6L10 2Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                      </svg>
+                      <div>
+                        <span class="skills-block-title">Escolha uma perícia</span>
+                        <span class="skills-block-sub">Selecione 1 das opções abaixo</span>
+                      </div>
+                      @if (getOrChoice(gi)) {
+                        <span class="skills-block-done">
+                          <svg viewBox="0 0 12 12" fill="none" width="10" height="10"><path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                          {{ getOrChoice(gi) }}
+                        </span>
+                      }
+                    </div>
+                    <div class="skills-or-toggle">
+                      @for (skill of group; track skill) {
+                        <button
+                          type="button"
+                          class="skills-or-btn"
+                          [class.active]="getOrChoice(gi) === skill"
+                          (mouseenter)="hoveredSkill.set(skill)"
+                          (mouseleave)="hoveredSkill.set(null)"
+                          (click)="setOrChoice(gi, skill)"
+                        >
+                          <span class="skills-or-radio">
+                            <span class="skills-or-radio-dot"></span>
+                          </span>
+                          {{ skill }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
+              }
+
+              <!-- Livres -->
+              @if (freeSkillCount > 0) {
+                <div class="skills-block">
+                  <div class="skills-block-header">
+                    <svg class="skills-block-svg" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
+                      <circle cx="10" cy="10" r="7.5" stroke="currentColor" stroke-width="1.5"/>
+                      <path d="M10 6v4l2.5 2.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                    </svg>
+                    <div>
+                      <span class="skills-block-title">Perícias Livres</span>
+                      <span class="skills-block-sub">
+                        {{ classFreeSkillCount }} da classe@if (intSkillBonus > 0) { + {{ intSkillBonus }} de Inteligência}
+                      </span>
+                    </div>
+                    <span class="skills-free-pill"
+                      [class.complete]="selectedFreeSkills().length === freeSkillCount">
+                      {{ selectedFreeSkills().length }}/{{ freeSkillCount }}
+                    </span>
+                  </div>
+                  <div class="skills-free-grid">
+                    @for (skill of availableFreeSkills; track skill) {
+                      <button
+                        type="button"
+                        class="skill-free-btn"
+                        [class.chosen]="isFreeSkillSelected(skill)"
+                        [disabled]="!isFreeSkillSelected(skill) && selectedFreeSkills().length >= freeSkillCount"
+                        (mouseenter)="hoveredSkill.set(skill)"
+                        (mouseleave)="hoveredSkill.set(null)"
+                        (click)="toggleFreeSkill(skill)"
+                      >
+                        <svg class="skill-free-check-svg" viewBox="0 0 12 12" fill="none" width="10" height="10">
+                          <path d="M2 6l3 3 5-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        {{ skill }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              <!-- Resumo final -->
+              @if (allTrainedSkills.length > 0) {
+                <div class="skills-summary-block">
+                  <span class="skills-summary-title">
+                    Perícias treinadas
+                    <span class="skills-summary-count">{{ allTrainedSkills.length }}</span>
+                  </span>
+                  <div class="skills-pill-row">
+                    @for (skill of allTrainedSkills; track skill) {
+                      <span class="skill-pill skill-pill--summary">{{ skill }}</span>
+                    }
+                  </div>
+                </div>
+              }
+
+              } <!-- end @else skillsData -->
+            </div><!-- /skills-main -->
+
+            <!-- Painel de descrição lateral (hover) -->
+            <div class="skills-desc-panel" [class.visible]="hoveredSkill() !== null">
+              @if (hoveredSkill(); as sk) {
+                @let info = getSkillInfo(sk);
+                <div class="skills-desc-inner">
+                  <div class="skills-desc-header">
+                    <span class="skills-desc-name">{{ sk }}</span>
+                    @if (info) {
+                      <span class="skills-desc-attr">{{ info.attr }}</span>
+                    }
+                  </div>
+                  @if (info) {
+                    <p class="skills-desc-text">{{ info.desc }}</p>
+                  }
+                </div>
+              }
+            </div>
+
           </div>
         }
 
@@ -374,6 +741,36 @@
                 </div>
               }
 
+              <!-- Sub-raça escolhida -->
+              @if (selectedSubtype()) {
+                <div class="review-block">
+                  <h4>Variante Racial</h4>
+                  <p><strong>{{ selectedSubtype()! | titlecase }}</strong> — {{ subtypeModsText(selectedSubtype()!) }}</p>
+                </div>
+              }
+
+              <!-- Bônus Racial Flexível -->
+              @if (flexibleChoices().length > 0) {
+                <div class="review-block">
+                  <h4>Bônus Racial Flexível (+{{ flexibleValue }} em cada)</h4>
+                  @for (k of flexibleChoices(); track k) {
+                    <p>• {{ attrFullLabel(k) }}</p>
+                  }
+                </div>
+              }
+
+              <!-- Perícias Treinadas -->
+              @if (allTrainedSkills.length > 0) {
+                <div class="review-block">
+                  <h4>Perícias Treinadas</h4>
+                  <div class="skills-pill-row review-pills">
+                    @for (s of allTrainedSkills; track s) {
+                      <span class="skill-pill skill-pill--summary">{{ s }}</span>
+                    }
+                  </div>
+                </div>
+              }
+
               <!-- Benefícios de Origem -->
               @if (selectedBenefits().length > 0) {
                 <div class="review-block">
@@ -398,6 +795,9 @@
               @if (selectedSpells().length > 0) {
                 <div class="review-block">
                   <h4>Magias Iniciais</h4>
+                  @if (selectedSpellSchools().length > 0) {
+                    <p class="review-note">Escolas: {{ selectedSpellSchools().join(', ') }}</p>
+                  }
                   @for (s of selectedSpells(); track s) {
                     <p>• {{ s }}</p>
                   }

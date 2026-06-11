@@ -1,0 +1,155 @@
+<div class="page">
+
+  <header class="page-header">
+    <div class="brand">
+      <span class="brand-name">Cria<span class="accent">T20</span></span>
+      <span class="brand-sub">Tormenta 20</span>
+    </div>
+    <nav class="nav">
+      <a routerLink="/personagens" routerLinkActive="active">Personagens</a>
+      <a routerLink="/campanhas" routerLinkActive="active">Campanhas</a>
+    </nav>
+    <div class="header-user">
+      <span class="user-name">{{ auth.currentUser()?.name }}</span>
+      <div class="user-avatar">{{ (auth.currentUser()?.name ?? 'U')[0].toUpperCase() }}</div>
+      <button class="btn-ghost btn-sm" (click)="logout()">Sair</button>
+    </div>
+  </header>
+
+  <main class="page-content">
+
+    <div class="page-intro">
+      <div class="intro-text">
+        <h1>Campanhas</h1>
+        <p class="intro-sub">Crie mesas como mestre ou entre em uma com o código de convite.</p>
+      </div>
+      <div class="intro-actions">
+        <button class="btn-ghost btn-sm" (click)="showJoin.update(v => !v); showCreate.set(false)">
+          {{ showJoin() ? 'Cancelar' : '+ Entrar com código' }}
+        </button>
+        <button class="btn-primary btn-sm" (click)="showCreate.update(v => !v); showJoin.set(false)">
+          {{ showCreate() ? 'Cancelar' : '+ Nova campanha' }}
+        </button>
+      </div>
+    </div>
+
+    @if (showCreate()) {
+      <form class="cmp-form" [formGroup]="createForm" (ngSubmit)="create()">
+        <div class="field">
+          <label>Nome da campanha</label>
+          <input type="text" formControlName="name" placeholder="Ex: A Ameaça de Tauron" />
+        </div>
+        <div class="field">
+          <label>Descrição (opcional)</label>
+          <textarea formControlName="description" rows="2" placeholder="Resumo da mesa..."></textarea>
+        </div>
+        <button type="submit" class="btn-primary" [disabled]="createForm.invalid">Criar campanha</button>
+      </form>
+    }
+
+    @if (showJoin()) {
+      <form class="cmp-form" [formGroup]="joinForm" (ngSubmit)="join()">
+        <div class="field">
+          <label>Código de convite</label>
+          <input type="text" formControlName="invite_code" placeholder="Ex: 2AMFG2HP" maxlength="12" />
+        </div>
+        <button type="submit" class="btn-primary" [disabled]="joinForm.invalid">Entrar</button>
+      </form>
+    }
+
+    @if (loading()) {
+      <p class="empty-list">Carregando…</p>
+    } @else {
+      <div class="cmp-layout">
+
+        <!-- Lista de campanhas -->
+        <div class="cmp-list">
+          @if (campaigns().length === 0) {
+            <p class="empty-list">Você ainda não participa de nenhuma campanha.</p>
+          }
+          @for (c of campaigns(); track c.id) {
+            <div class="cmp-card" [class.active]="selected()?.id === c.id" (click)="select(c)">
+              <div class="cmp-card-top">
+                <span class="cmp-name">{{ c.name }}</span>
+                <span class="cmp-role" [class.gm]="c.is_gm">{{ c.is_gm ? 'Mestre' : 'Jogador' }}</span>
+              </div>
+              @if (c.description) { <p class="cmp-desc">{{ c.description }}</p> }
+              <div class="cmp-card-foot">
+                <span>{{ c.characters_count ?? 0 }} ficha(s)</span>
+                @if (!c.is_gm && c.gm) { <span>Mestre: {{ c.gm.name }}</span> }
+              </div>
+            </div>
+          }
+        </div>
+
+        <!-- Detalhe / Painel do Mestre -->
+        <div class="cmp-detail">
+          @if (selected(); as sel) {
+            <div class="sheet-card">
+              <div class="sheet-card-header">
+                <h3>{{ sel.name }}</h3>
+                <button class="btn-ghost btn-sm danger" (click)="leave(sel)">
+                  {{ sel.is_gm ? 'Excluir' : 'Sair' }}
+                </button>
+              </div>
+
+              @if (sel.is_gm && sel.invite_code) {
+                <div class="invite-box">
+                  <span class="invite-label">Código de convite</span>
+                  <code class="invite-code">{{ sel.invite_code }}</code>
+                  <button class="btn-ghost btn-sm" (click)="copyInvite(sel.invite_code)">Copiar</button>
+                </div>
+              }
+
+              <!-- Painel do Mestre: fichas da party -->
+              @if (sel.is_gm) {
+                <h4 class="cmp-subtitle">Painel do Mestre — Party</h4>
+                @if (loadingParty()) {
+                  <p class="empty-list">Carregando fichas…</p>
+                } @else if (party().length === 0) {
+                  <p class="empty-list">Nenhuma ficha vinculada ainda. Compartilhe o código de convite.</p>
+                } @else {
+                  <table class="party-table">
+                    <thead>
+                      <tr><th>Personagem</th><th>Classe</th><th>Nv</th><th>PV</th><th>Def</th><th>CD</th></tr>
+                    </thead>
+                    <tbody>
+                      @for (p of party(); track p.id) {
+                        <tr>
+                          <td><a [routerLink]="['/personagens', p.id]" class="party-link">{{ p.name }}</a></td>
+                          <td>{{ p.character_class.name }}</td>
+                          <td>{{ p.level }}</td>
+                          <td>{{ p.current_hp ?? p.max_hp }}/{{ p.max_hp }}</td>
+                          <td>{{ p.defense }}</td>
+                          <td>{{ p.spell_dc?.value ?? '—' }}</td>
+                        </tr>
+                      }
+                    </tbody>
+                  </table>
+                }
+              }
+
+              <!-- Vincular minhas fichas -->
+              <h4 class="cmp-subtitle">Minhas fichas nesta campanha</h4>
+              @if (myCharacters().length === 0) {
+                <p class="empty-list">Você não tem fichas. <a routerLink="/personagens/novo">Crie uma.</a></p>
+              }
+              @for (ch of myCharacters(); track ch.id) {
+                <label class="char-toggle">
+                  <input type="checkbox" [checked]="isInSelected(ch)" (change)="toggleCharacter(ch)" />
+                  <span>{{ ch.name }} <span class="muted">· {{ ch.character_class.name }} Nv {{ ch.level }}</span></span>
+                </label>
+              }
+            </div>
+          } @else {
+            <div class="cmp-empty">
+              <p>Selecione uma campanha à esquerda para ver os detalhes.</p>
+            </div>
+          }
+        </div>
+
+      </div>
+    }
+
+  </main>
+</div>

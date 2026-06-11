@@ -1,20 +1,31 @@
 <div class="auth-container">
-  <div class="auth-card">
+  <div class="auth-card auth-card--wide">
+
     <div class="auth-header">
-      <h1>CriaT20</h1>
-      <div class="auth-divider"><app-icon name="star" /></div>
-      <p>Crie e gerencie seus personagens de Tormenta 20</p>
+      <div class="auth-sigil" aria-hidden="true">
+        <svg width="38" height="38" viewBox="0 0 38 38" fill="none">
+          <path d="M19 4 L31 19 L19 34 L7 19 Z" stroke="#d4a73a" stroke-width="1.5" fill="none"/>
+          <circle cx="19" cy="19" r="3.5" fill="#d4a73a"/>
+          <path d="M19 12 L19 14 M19 24 L19 26 M12 19 L14 19 M24 19 L26 19" stroke="#d4a73a" stroke-width="1"/>
+        </svg>
+      </div>
+      <h1>Forjar <span class="accent">Conta</span></h1>
+      <p>Forje seu herói em Arton</p>
+    </div>
+
+    <div class="auth-rule">
+      <span class="auth-rule-dot"></span>
     </div>
 
     <form [formGroup]="form" (ngSubmit)="submit()" novalidate>
-      <h2>Criar Conta</h2>
+      <div class="form-title">Criar Conta</div>
 
       @if (error()) {
         <div class="alert-error">{{ error() }}</div>
       }
 
       <div class="field">
-        <label for="name">Nome de usuário</label>
+        <label for="name">Nome</label>
         <input
           id="name"
           type="text"
@@ -53,10 +64,11 @@
         @if (password.invalid && password.touched) {
           <span class="field-error">Senha deve ter pelo menos 8 caracteres.</span>
         }
+        <span class="field-hint">Mín. 8 caracteres, com pelo menos 1 número.</span>
       </div>
 
       <div class="field">
-        <label for="password_confirmation">Confirmar senha</label>
+        <label for="password_confirmation">Confirmar Senha</label>
         <input
           id="password_confirmation"
           type="password"
@@ -69,13 +81,14 @@
         }
       </div>
 
-      <button type="submit" class="btn-primary" [disabled]="loading()">
-        @if (loading()) { Criando conta... } @else { Criar conta }
+      <button type="submit" class="btn btn-primary auth-cta" [disabled]="loading()">
+        @if (loading()) { Forjando... } @else { Forjar Conta }
       </button>
     </form>
 
-    <p class="auth-link">
-      Já tem uma conta? <a routerLink="/login">Entrar</a>
-    </p>
+    <div class="auth-footer">
+      Já tem conta? <a routerLink="/login">Entrar</a>
+    </div>
+
   </div>
 </div>

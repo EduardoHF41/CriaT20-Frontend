@@ -1,22 +1,34 @@
-import { Component, OnInit, OnDestroy, input, signal, inject } from '@angular/core';
+import { Component, OnInit, OnDestroy, input, signal, inject, computed } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { TitleCasePipe } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import {
   CharacterService,
   CharacterDetail,
+  ClassPower,
+  ClassSpell,
+  LevelUpPreview,
   Weapon,
   Spell,
   Power,
   BagItem,
+  ComputedSkill,
+  CatalogPower,
+  PrereqCheck,
+  CatalogWeapon,
+  CatalogItem,
+  CatalogSpell,
 } from '../../../services/character.service';
 import { DiceService, DiceRollResult } from '../../../services/dice.service';
 import { ImageUploadService } from '../../../services/image-upload.service';
 import { ConfirmService } from '../../../services/confirm.service';
+import { ToastService } from '../../../services/toast.service';
 import { IconComponent } from '../../../components/icon/icon';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
 type Tab = 'combate' | 'dados' | 'atributos' | 'magias' | 'poderes' | 'mochila';
+type LevelUpStep = 'loading' | 'summary' | 'power' | 'attr' | 'skill' | 'spell' | 'confirm';
 type AttrKey = 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wisdom' | 'charisma';
 
 const ATTR_META: Record<AttrKey, { label: string; abbr: string }> = {
@@ -65,7 +77,7 @@ const T20_SKILLS: T20Skill[] = [
 
 @Component({
   selector: 'app-character-detail',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent, TitleCasePipe],
   templateUrl: './character-detail.html',
   styleUrl: './character-detail.css',
 })
@@ -75,6 +87,7 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
   readonly uploadService   = inject(ImageUploadService);
   private fb               = inject(FormBuilder);
   private confirmService   = inject(ConfirmService);
+  private toast            = inject(ToastService);
 
   /** Route param – populated via withComponentInputBinding */
   readonly id = input.required<string>();
@@ -94,7 +107,23 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
   ];
   readonly ATTR_META = ATTR_META;
   readonly SKILLS = T20_SKILLS;
+  readonly Math = Math;
   readonly DICE_TYPES = [4, 6, 8, 10, 12, 20];
+
+  // ── Computed ─────────────────────────────────────────────────
+  topAttrs = computed<AttrKey[]>(() => {
+    const c = this.character();
+    if (!c) return [];
+    const attrs: [AttrKey, number][] = [
+      ['strength', c.strength],
+      ['dexterity', c.dexterity],
+      ['constitution', c.constitution],
+      ['intelligence', c.intelligence],
+      ['wisdom', c.wisdom],
+      ['charisma', c.charisma],
+    ];
+    return attrs.sort((a, b) => b[1] - a[1]).slice(0, 2).map(x => x[0]);
+  });
 
   // ── UI state ────────────────────────────────────────────────
   activeTab = signal<Tab>('combate');
@@ -119,6 +148,21 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
   // ── Modals ──────────────────────────────────────────────────
   activeSpell = signal<Spell | null>(null);
   activePower = signal<Power | null>(null);
+
+  // ── Level-up modal ──────────────────────────────────────────
+  showLevelUp    = signal(false);
+  luPreview      = signal<LevelUpPreview | null>(null);
+  luStep         = signal<LevelUpStep>('loading');
+  luLoadError    = signal('');
+  luSubmitting   = signal(false);
+
+  // choices
+  luPower     = signal<string | null>(null);
+  luAttrPrimary   = signal<string>('strength');
+  luAttrSecondary = signal<string | null>(null);
+  luAttrSplit     = signal(false);  // true = +1/+1 instead of +2
+  luSkill     = signal<string | null>(null);
+  luSpell     = signal<string | null>(null);
 
   // ── Add-form visibility ─────────────────────────────────────
   showAddWeapon = signal(false);
@@ -325,15 +369,100 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
     this.rollAndGo(`Perícia: ${skill.name}`, [{ sides: 20, count: 1 }], this.getSkillBonus(skill));
   }
 
+  /** Rola uma perícia já calculada pelo backend (½ nível + mod + treino − penalidades). */
+  rollComputedSkill(sk: ComputedSkill): void {
+    if (!sk.usable || sk.total == null) return;
+    this.rollAndGo(`Perícia: ${sk.skill}`, [{ sides: 20, count: 1 }], sk.total);
+  }
+
+  /** Abreviação do atributo-chave a partir da chave em inglês (strength → FOR). */
+  attrAbbr(key: string): string {
+    return ATTR_META[key as AttrKey]?.abbr ?? key.slice(0, 3).toUpperCase();
+  }
+
+  // ── Exportação PDF ───────────────────────────────────────────
+  readonly exportingPdf = signal(false);
+
+  exportPdf(): void {
+    const c = this.character();
+    if (!c || this.exportingPdf()) return;
+
+    this.exportingPdf.set(true);
+    this.characterService.getCharacterPdf(c.id).subscribe({
+      next: (blob) => {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `ficha-${c.name}.pdf`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        this.exportingPdf.set(false);
+      },
+      error: () => this.exportingPdf.set(false),
+    });
+  }
+
   rollAttr(key: AttrKey): void {
     this.rollAndGo(ATTR_META[key].label, [{ sides: 20, count: 1 }], this.getAttrVal(key));
+  }
+
+  // ── Catálogo de armas/itens (autopreenchimento) ──────────────
+  readonly weaponCatalog = signal<CatalogWeapon[]>([]);
+  readonly itemCatalog   = signal<CatalogItem[]>([]);
+  private pendingWeaponCat: CatalogWeapon | null = null;
+  private pendingItemCat: CatalogItem | null = null;
+
+  loadWeaponCatalog(): void {
+    if (this.weaponCatalog().length === 0) {
+      this.characterService.getWeaponsCatalog().subscribe(w => this.weaponCatalog.set(w));
+    }
+  }
+
+  loadItemCatalog(): void {
+    if (this.itemCatalog().length === 0) {
+      this.characterService.getItemsCatalog().subscribe(i => this.itemCatalog.set(i));
+    }
+  }
+
+  onSelectWeaponCatalog(id: number): void {
+    const w = this.weaponCatalog().find(x => x.id === +id) ?? null;
+    this.pendingWeaponCat = w;
+    if (!w) return;
+    const crit = `${w.threat_range >= 20 ? '20' : w.threat_range + '-20'}/×${w.crit_multiplier}`;
+    this.weaponForm.patchValue({
+      name: w.name,
+      type: w.category === 'ranged' ? 'ranged' : 'melee',
+      damage_dice: w.damage_dice,
+      critical: crit,
+    });
+  }
+
+  onSelectItemCatalog(id: number): void {
+    const it = this.itemCatalog().find(x => x.id === +id) ?? null;
+    this.pendingItemCat = it;
+    if (!it) return;
+    this.itemForm.patchValue({ name: it.name, weight: it.spaces, description: it.description ?? '' });
   }
 
   // ── Weapons ──────────────────────────────────────────────────
   addWeapon(): void {
     if (this.weaponForm.invalid) return;
     const v = this.weaponForm.getRawValue();
-    this.weapons.update(list => [...list, { id: crypto.randomUUID(), ...v }]);
+    const cat = this.pendingWeaponCat;
+    const extra: Record<string, any> = cat ? {
+      catalog_id: cat.id,
+      category: cat.category,
+      damage_type: cat.damage_type,
+      threat_range: cat.threat_range,
+      crit_multiplier: cat.crit_multiplier,
+      attack_attribute: cat.attack_attribute,
+      add_strength_damage: cat.add_strength_damage,
+      two_handed: cat.two_handed,
+    } : {};
+    this.weapons.update(list => [...list, { id: crypto.randomUUID(), ...v, ...extra } as Weapon]);
+    this.pendingWeaponCat = null;
     this.weaponForm.reset({ type: 'melee', attack_bonus: 0, damage_dice: '1d6', damage_bonus: 0, critical: '20/×2' });
     this.showAddWeapon.set(false);
     this.debounceSave();
@@ -353,14 +482,86 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
     this.debounceSave();
   }
 
+  // ── Catálogo de magias (autopreenchimento + cast oficial) ────
+  readonly spellCatalog = signal<CatalogSpell[]>([]);
+  private pendingSpellCat: CatalogSpell | null = null;
+  readonly castEnhancements = signal<number[]>([]);
+
+  loadSpellCatalog(): void {
+    if (this.spellCatalog().length === 0) {
+      const trad = this.character()?.character_class?.magic_tradition ?? undefined;
+      this.characterService.getSpellsCatalog(trad ? { tradition: trad } : undefined)
+        .subscribe(s => this.spellCatalog.set(s));
+    }
+  }
+
+  onSelectSpellCatalog(id: number): void {
+    const s = this.spellCatalog().find(x => x.id === +id) ?? null;
+    this.pendingSpellCat = s;
+    if (!s) return;
+    this.spellForm.patchValue({
+      name: s.name, mp_cost: s.mp_cost, description: s.description,
+      effect_type: 'utility', damage_dice: '', damage_bonus: 0,
+    });
+  }
+
   // ── Spells ───────────────────────────────────────────────────
   addSpell(): void {
     if (this.spellForm.invalid) return;
     const v = this.spellForm.getRawValue();
-    this.spells.update(list => [...list, { id: crypto.randomUUID(), ...v }]);
+    const cat = this.pendingSpellCat;
+    const extra: Record<string, any> = cat ? {
+      spell_id: cat.id, school: cat.school, circle: cat.circle, tradition: cat.tradition,
+      execution: cat.execution, range: cat.range, target_area: cat.target_area,
+      duration: cat.duration, resistance: cat.resistance, enhancements: cat.enhancements,
+    } : {};
+    this.spells.update(list => [...list, { id: crypto.randomUUID(), ...v, ...extra } as Spell]);
+    this.pendingSpellCat = null;
     this.spellForm.reset({ effect_type: 'damage', mp_cost: 1, damage_bonus: 0, damage_dice: '', description: '' });
     this.showAddSpell.set(false);
     this.debounceSave();
+  }
+
+  /** Abre o modal de conjuração, zerando os aprimoramentos selecionados. */
+  openSpell(spell: Spell): void {
+    this.castEnhancements.set([]);
+    this.activeSpell.set(spell);
+  }
+
+  toggleEnhancement(i: number): void {
+    this.castEnhancements.update(list => list.includes(i) ? list.filter(x => x !== i) : [...list, i]);
+  }
+
+  /** Custo total da conjuração: base + aprimoramentos selecionados. */
+  spellTotalCost(spell: Spell): number {
+    const enh = spell.enhancements ?? [];
+    const extra = this.castEnhancements().reduce((sum, i) => sum + (enh[i]?.cost ?? 0), 0);
+    return spell.mp_cost + extra;
+  }
+
+  /** Confirma a conjuração: usa o endpoint oficial quando há vínculo ao catálogo. */
+  onCastConfirm(spell: Spell): void {
+    if (spell.spell_id) {
+      this.castOfficial(spell);
+    } else {
+      this.castSpell(spell);
+    }
+  }
+
+  private castOfficial(spell: Spell): void {
+    this.characterService.cast(+this.id(), spell.spell_id!, this.castEnhancements()).subscribe({
+      next: (res) => {
+        this.currentMp.set(res?.result?.current_mp ?? this.currentMp());
+        if (res?.character) this.character.set(res.character);
+        this.activeSpell.set(null);
+        this.toast.success(`${spell.name} conjurada (−${res?.cost?.total ?? spell.mp_cost} PM).`);
+        if (spell.damage_dice) {
+          const m = spell.damage_dice.match(/^(\d+)d(\d+)$/);
+          if (m) this.rollAndGo(`Magia: ${spell.name}`, [{ sides: +m[2], count: +m[1] }], spell.damage_bonus ?? 0);
+        }
+      },
+      error: (e) => this.toast.error(e?.error?.errors?.mp?.[0] ?? 'Não foi possível conjurar.'),
+    });
   }
 
   async removeSpell(id: string): Promise<void> {
@@ -378,7 +579,10 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
   }
 
   castSpell(spell: Spell): void {
-    if (this.currentMp() < spell.mp_cost) return;
+    if (this.currentMp() < spell.mp_cost) {
+      this.toast.error(`PM insuficiente: a magia custa ${spell.mp_cost} PM, você tem ${this.currentMp()}.`);
+      return;
+    }
     this.currentMp.update(v => v - spell.mp_cost);
     this.activeSpell.set(null);
     if (spell.damage_dice) {
@@ -418,11 +622,65 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
     this.debounceSave();
   }
 
+  // ── Catálogo de poderes (pré-requisitos + notas) ─────────────
+  readonly powerCatalog    = signal<CatalogPower[]>([]);
+  readonly showPowerCatalog = signal(false);
+  readonly catalogPowerId  = signal<number | null>(null);
+  readonly prereqCheck     = signal<PrereqCheck | null>(null);
+  readonly addingPower     = signal(false);
+  readonly catalogNotes    = this.fb.nonNullable.control('');
+
+  racialPowers() { return this.character()?.racial_powers ?? []; }
+
+  togglePowerCatalog(): void {
+    this.showPowerCatalog.update(v => !v);
+    if (this.showPowerCatalog() && this.powerCatalog().length === 0) {
+      this.characterService.getPowersCatalog().subscribe(ps =>
+        this.powerCatalog.set(ps.filter(p => p.type !== 'racial')));
+    }
+  }
+
+  onSelectCatalogPower(id: number): void {
+    this.catalogPowerId.set(id || null);
+    this.prereqCheck.set(null);
+    if (!id) return;
+    this.characterService.checkPowerPrereq(+this.id(), +id)
+      .subscribe(r => this.prereqCheck.set(r));
+  }
+
+  addCatalogPower(): void {
+    const id = this.catalogPowerId();
+    if (!id || this.addingPower()) return;
+    this.addingPower.set(true);
+    const notes = this.catalogNotes.value.trim();
+    this.characterService.addPower(+this.id(), id, notes || undefined).subscribe({
+      next: (c) => {
+        this.character.set(c);
+        this.powers.set(Array.isArray(c.powers) ? c.powers as Power[] : []);
+        this.catalogPowerId.set(null);
+        this.prereqCheck.set(null);
+        this.catalogNotes.reset();
+        this.showPowerCatalog.set(false);
+        this.addingPower.set(false);
+        this.toast.success('Poder adicionado à ficha.');
+      },
+      error: (e) => {
+        this.addingPower.set(false);
+        this.toast.error(e?.error?.errors?.power?.[0] ?? 'Não foi possível adicionar o poder.');
+      },
+    });
+  }
+
   // ── Bag ──────────────────────────────────────────────────────
   addItem(): void {
     if (this.itemForm.invalid) return;
     const v = this.itemForm.getRawValue();
-    this.bagItems.update(list => [...list, { id: crypto.randomUUID(), ...v }]);
+    const cat = this.pendingItemCat;
+    const extra: Record<string, any> = cat
+      ? { item_id: cat.id, type: cat.type, subtype: cat.subtype, spaces: cat.spaces, price: cat.price }
+      : {};
+    this.bagItems.update(list => [...list, { id: crypto.randomUUID(), ...v, ...extra } as BagItem]);
+    this.pendingItemCat = null;
     this.itemForm.reset({ quantity: 1, weight: 0, description: '' });
     this.showAddItem.set(false);
     this.debounceSave();
@@ -440,6 +698,137 @@ export class CharacterDetailComponent implements OnInit, OnDestroy {
     if (!ok) return;
     this.bagItems.update(list => list.filter(i => i.id !== id));
     this.debounceSave();
+  }
+
+  // ── Level-up ─────────────────────────────────────────────────
+  openLevelUp(): void {
+    this.showLevelUp.set(true);
+    this.luStep.set('loading');
+    this.luLoadError.set('');
+    this.luPreview.set(null);
+    // reset choices
+    this.luPower.set(null);
+    this.luAttrPrimary.set('strength');
+    this.luAttrSecondary.set(null);
+    this.luAttrSplit.set(false);
+    this.luSkill.set(null);
+    this.luSpell.set(null);
+
+    this.characterService.getLevelUpPreview(+this.id()).subscribe({
+      next: (preview) => {
+        this.luPreview.set(preview);
+        this.luStep.set('summary');
+      },
+      error: (err) => {
+        const msg = err.error?.errors?.level?.[0]
+          ?? err.error?.message
+          ?? 'Erro ao carregar opções de nível.';
+        this.luLoadError.set(msg);
+        this.luStep.set('loading');
+      },
+    });
+  }
+
+  closeLevelUp(): void {
+    this.showLevelUp.set(false);
+  }
+
+  luNextStep(): void {
+    const preview = this.luPreview();
+    if (!preview) return;
+    const current = this.luStep();
+
+    const steps: LevelUpStep[] = this.buildLevelUpSteps(preview);
+    const idx = steps.indexOf(current);
+    if (idx < steps.length - 1) {
+      this.luStep.set(steps[idx + 1]);
+    }
+  }
+
+  luPrevStep(): void {
+    const preview = this.luPreview();
+    if (!preview) return;
+    const current = this.luStep();
+
+    const steps: LevelUpStep[] = this.buildLevelUpSteps(preview);
+    const idx = steps.indexOf(current);
+    if (idx > 0) {
+      this.luStep.set(steps[idx - 1]);
+    }
+  }
+
+  private buildLevelUpSteps(preview: LevelUpPreview): LevelUpStep[] {
+    const steps: LevelUpStep[] = ['summary'];
+    if (preview.available_powers.length > 0) steps.push('power');
+    if (preview.needs_attr_boost) steps.push('attr');
+    steps.push('skill');
+    if (preview.is_spellcaster && preview.available_spells.length > 0) steps.push('spell');
+    steps.push('confirm');
+    return steps;
+  }
+
+  get luIsLastStep(): boolean {
+    const preview = this.luPreview();
+    if (!preview) return false;
+    const steps = this.buildLevelUpSteps(preview);
+    return this.luStep() === steps[steps.length - 1];
+  }
+
+  get luIsFirstStep(): boolean {
+    return this.luStep() === 'summary';
+  }
+
+  get luStepIndex(): number {
+    const preview = this.luPreview();
+    if (!preview) return 0;
+    return this.buildLevelUpSteps(preview).indexOf(this.luStep());
+  }
+
+  get luStepCount(): number {
+    const preview = this.luPreview();
+    if (!preview) return 0;
+    return this.buildLevelUpSteps(preview).length;
+  }
+
+  submitLevelUp(): void {
+    const preview = this.luPreview();
+    if (!preview || this.luSubmitting()) return;
+
+    this.luSubmitting.set(true);
+
+    const payload: { power?: string | null; attribute_boost?: { primary: string; secondary?: string | null } | null; new_skill?: string | null; new_spell?: string | null } = {};
+
+    if (this.luPower()) payload.power = this.luPower();
+
+    if (preview.needs_attr_boost) {
+      payload.attribute_boost = {
+        primary:   this.luAttrPrimary(),
+        secondary: this.luAttrSplit() ? (this.luAttrSecondary() || null) : null,
+      };
+    }
+
+    if (this.luSkill()) payload.new_skill = this.luSkill();
+    if (this.luSpell()) payload.new_spell = this.luSpell();
+
+    this.characterService.levelUp(+this.id(), payload).subscribe({
+      next: (updated) => {
+        // Sync character and mutable state
+        this.character.set(updated);
+        this.currentHp.set(updated.current_hp ?? updated.max_hp);
+        this.currentMp.set(updated.current_mp ?? updated.max_mp);
+        this.powers.set(Array.isArray(updated.powers) ? updated.powers as Power[] : []);
+        this.spells.set(Array.isArray(updated.spells) ? updated.spells as Spell[] : []);
+
+        this.luSubmitting.set(false);
+        this.showLevelUp.set(false);
+      },
+      error: (err) => {
+        this.luSubmitting.set(false);
+        const errors = err.error?.errors ?? {};
+        const first  = Object.values(errors).flat().join(' ') || err.error?.message || 'Erro ao subir de nível.';
+        alert(first);
+      },
+    });
   }
 
   // ── Persist ──────────────────────────────────────────────────
