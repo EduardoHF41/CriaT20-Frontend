@@ -38,12 +38,13 @@ export const routes: Routes = [
         (m) => m.CharacterDetailComponent
       ),
   },
-  {
-    path: 'campanhas',
-    canActivate: [authGuard],
-    loadComponent: () =>
-      import('./pages/campaigns/campaigns').then((m) => m.CampaignsComponent),
-  },
+  // Campanhas oculto temporariamente - reimplementar em versao futura
+  // {
+  //   path: 'campanhas',
+  //   canActivate: [authGuard],
+  //   loadComponent: () =>
+  //     import('./pages/campaigns/campaigns').then((m) => m.CampaignsComponent),
+  // },
   { path: '', redirectTo: '/personagens', pathMatch: 'full' },
   { path: '**', redirectTo: '/personagens' },
 ];

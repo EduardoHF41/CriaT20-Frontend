@@ -4,6 +4,7 @@ import { Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../services/auth.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { ToastService } from '../../services/toast.service';
+import { ThemeToggleComponent } from '../../components/theme-toggle/theme-toggle';
 
 function passwordsMatch(control: AbstractControl): ValidationErrors | null {
   const parent = control.parent;
@@ -15,7 +16,7 @@ function passwordsMatch(control: AbstractControl): ValidationErrors | null {
 
 @Component({
   selector: 'app-register',
-  imports: [ReactiveFormsModule, RouterLink],
+  imports: [ReactiveFormsModule, RouterLink, ThemeToggleComponent],
   templateUrl: './register.html',
   styleUrl: './register.css',
 })

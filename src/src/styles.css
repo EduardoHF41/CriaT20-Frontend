@@ -43,21 +43,21 @@
   --def-color:       #a89878;
 
   /* ── Cores de classe ── */
-  --class-arcanista: #7a5cb8;
-  --class-mago:      #7a5cb8;
+  --class-arcanista: #2f8a8a;
+  --class-mago:      #2f8a8a;
   --class-barbaro:   #9a3030;
   --class-guerreiro: #a06030;
   --class-ladino:    #3a8060;
   --class-clerigo:   #3a6090;
   --class-paladino:  #d4a73a;
-  --class-bardo:     #b04878;
+  --class-bardo:     #c98a2e;
   --class-druida:    #5a8030;
   --class-cacador:   #6a7028;
   --class-bucaneiro: #c08030;
   --class-cavaleiro: #708090;
   --class-inventor:  #b06848;
   --class-lutador:   #d06030;
-  --class-nobre:     #8068a0;
+  --class-nobre:     #4a6f9a;
 
   /* ── Fonts ── */
   --font-heading: 'Cinzel', serif;
@@ -86,6 +86,115 @@
   --shadow-card:  0 2px 16px rgba(0,0,0,0.5), 0 0 0 1px rgba(212,167,58,0.04);
   --shadow-panel: 0 1px 0 rgba(212,167,58,0.05) inset;
   --shadow-inset: inset 0 1px 3px rgba(0,0,0,0.5);
+
+  /* ── Superfícies/efeitos que precisam virar no tema claro ── */
+  --elev-grad:      linear-gradient(180deg, #0e0e12 0%, #08080b 100%);
+  --input-bg:       #08080a;
+  --header-bg:      rgba(13, 13, 16, 0.92);
+  --sink:           rgba(0,0,0,0.25);
+  --sink-soft:      rgba(0,0,0,0.15);
+  --raise:          rgba(255,255,255,0.04);
+  --seal-bg:        #0d0d10;
+  --avatar-bg:      #14141a;
+  --avatar-ring:    #2a2a32;
+  --card-top-wash:  rgba(20,20,24,0.6);
+  --shadow-pop:     0 12px 30px rgba(0,0,0,0.5);
+  --shadow-auth:    0 24px 60px rgba(0,0,0,0.6);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   Tema claro · "Papel e Tinta Sépia" — ouro e crimson preservados
+   como acentos. Ativado por <html data-theme="light">.
+   ═══════════════════════════════════════════════════════════ */
+:root[data-theme="light"] {
+  /* ── Surfaces (papel) ── */
+  --bg:              #e7dbc1;
+  --surface:         #f5eede;
+  --surface-raised:  #fbf6ea;
+  --surface-hover:   #efe6d2;
+
+  /* ── Borders ── */
+  --border:          #d9cbac;
+  --border-strong:   #c6b289;
+  --border-accent:   #b09868;
+
+  /* ── Text ── */
+  --text:            #2c1f12;
+  --text-sub:        #5c4a35;
+  --text-muted:      #8a7553;
+
+  /* ── Gold ── */
+  --gold:            #a9791a;
+  --gold-soft:       #7c5810;
+  --gold-dim:        #785e18;
+  --gold-glow:       rgba(169, 121, 26, 0.20);
+
+  /* ── Crimson ── */
+  --primary:         #911a1a;
+  --primary-hover:   #a82020;
+  --primary-light:   rgba(146, 26, 26, 0.10);
+  --accent:          #b22d1c;
+  --accent-light:    #8f2317;
+  --accent-bright:   #b8331f;
+  --primary-glow:    rgba(146, 26, 26, 0.22);
+
+  /* ── Semânticas de ficha ── */
+  --danger:          #b22d1c;
+  --hp-color:        #a82217;
+  --mp-color:        #36608f;
+  --def-color:       #7a6634;
+
+  /* ── Cores de classe (ajustadas p/ fundo claro) ── */
+  --class-arcanista: #1f6e6e;
+  --class-mago:      #1f6e6e;
+  --class-barbaro:   #8f2828;
+  --class-guerreiro: #8a5020;
+  --class-ladino:    #2e6e50;
+  --class-clerigo:   #2f5680;
+  --class-paladino:  #9a7016;
+  --class-bardo:     #9c6a1a;
+  --class-druida:    #4a6e22;
+  --class-cacador:   #5e6420;
+  --class-bucaneiro: #a86c1c;
+  --class-cavaleiro: #5a6876;
+  --class-inventor:  #9a5638;
+  --class-lutador:   #b0501e;
+  --class-nobre:     #3c5d86;
+
+  /* ── Shadows ── */
+  --shadow-card:  0 2px 16px rgba(90, 68, 30, 0.12), 0 0 0 1px rgba(169, 121, 26, 0.06);
+  --shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.5) inset;
+  --shadow-inset: inset 0 1px 3px rgba(90, 68, 30, 0.10);
+
+  /* ── Superfícies/efeitos (versão papel) ── */
+  --elev-grad:      linear-gradient(180deg, #fdf9ee 0%, #f3ead7 100%);
+  --input-bg:       #fffdf6;
+  --header-bg:      rgba(247, 241, 227, 0.88);
+  --sink:           rgba(90, 68, 30, 0.06);
+  --sink-soft:      rgba(90, 68, 30, 0.04);
+  --raise:          rgba(255, 255, 255, 0.45);
+  --seal-bg:        #fbf6ea;
+  --avatar-bg:      #f3ebd8;
+  --avatar-ring:    #d9cbac;
+  --card-top-wash:  rgba(255, 251, 242, 0.7);
+  --shadow-pop:     0 12px 30px rgba(90, 68, 30, 0.18);
+  --shadow-auth:    0 24px 60px rgba(90, 68, 30, 0.22);
+}
+
+/* ── Ajustes específicos do tema claro ── */
+/* Campo de papel: leve afundamento em vez de superfície escura */
+:root[data-theme="light"] .field input,
+:root[data-theme="light"] .field select,
+:root[data-theme="light"] .field textarea {
+  box-shadow: var(--shadow-inset);
+}
+
+/* Login: esconde a constelação dourada e suaviza a aura no papel */
+:root[data-theme="light"] .auth-container::after { opacity: 0; }
+:root[data-theme="light"] .auth-container::before {
+  background:
+    radial-gradient(ellipse 50% 40% at 50% 45%, rgba(169,121,26,0.10), transparent 70%),
+    radial-gradient(ellipse 90% 50% at 50% 112%, rgba(146,26,26,0.07), transparent 60%);
 }
 
 /* ── Scrollbar ── */
@@ -144,6 +253,13 @@ a { color: inherit; }
   background: var(--bg);
 }
 
+.auth-theme-toggle {
+  position: absolute;
+  top: 1.25rem;
+  right: 1.25rem;
+  z-index: 2;
+}
+
 /* aura sutil dourada + crimson */
 .auth-container::before {
   content: '';
@@ -176,7 +292,7 @@ a { color: inherit; }
 .auth-card {
   width: 100%;
   max-width: 420px;
-  background: linear-gradient(180deg, #0d0d10 0%, #08080b 100%);
+  background: var(--elev-grad);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-lg);
   padding: 2.5rem 2.25rem 2.25rem;
@@ -184,7 +300,7 @@ a { color: inherit; }
   flex-direction: column;
   gap: 1.5rem;
   box-shadow:
-    0 24px 60px rgba(0,0,0,0.6),
+    var(--shadow-auth),
     0 0 0 1px rgba(212,167,58,0.06) inset;
   position: relative;
 }
@@ -372,7 +488,7 @@ a { color: inherit; }
 .field textarea {
   width: 100%;
   padding: 0.7rem 0.9rem;
-  background: #08080a;
+  background: var(--input-bg);
   color: var(--text);
   border: 1px solid var(--border-strong);
   border-radius: var(--r-sm);
@@ -525,6 +641,29 @@ a { color: inherit; }
   background: rgba(212,167,58,0.04);
 }
 
+/* ── Botão de troca de tema (ícone) ── */
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2rem;
+  height: 2rem;
+  padding: 0;
+  font-size: 1.05rem;
+  background: transparent;
+  color: var(--text-sub);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-sm);
+  cursor: pointer;
+  transition: color var(--t), border-color var(--t), background var(--t);
+}
+
+.theme-toggle:hover {
+  color: var(--gold-soft);
+  border-color: var(--gold-dim);
+  background: rgba(212,167,58,0.04);
+}
+
 .btn-danger {
   display: inline-flex;
   align-items: center;
@@ -575,29 +714,30 @@ a { color: inherit; }
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
-  padding: 0.875rem max(2rem, calc((100vw - 1200px) / 2 + 1.75rem));
-  background: rgba(13, 13, 16, 0.92);
-  border-bottom: 1px solid var(--border);
+  gap: 1rem;
+  /* barra flutuante: alinhada aos cards (1200px de conteúdo, 1.75rem de recuo) */
+  width: calc(100% - 3.5rem);
+  max-width: 1236px;
+  margin: 1rem auto 0.5rem;
+  padding: 0.7rem 1.5rem;
+  background: var(--header-bg);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--r-xl);
+  box-shadow: var(--shadow-card);
   backdrop-filter: blur(16px) saturate(1.2);
   -webkit-backdrop-filter: blur(16px) saturate(1.2);
   position: sticky;
-  top: 0;
+  top: 1rem;
   z-index: 10;
 }
 
-.page-header::after {
-  content: '';
-  position: absolute;
-  left: 10%; right: 10%; bottom: -1px; height: 1px;
-  background: linear-gradient(90deg, transparent, var(--gold-dim), transparent);
-  opacity: 0.5;
-  pointer-events: none;
-}
 
 .brand {
   display: flex;
   align-items: baseline;
   gap: 0.6rem;
+  text-decoration: none;
+  cursor: pointer;
 }
 
 .brand-name {
@@ -721,6 +861,25 @@ a { color: inherit; }
 /* ═══════════════════════════════════════════════════════════
    RESPONSIVE AUTH
    ═══════════════════════════════════════════════════════════ */
+@media (max-width: 600px) {
+  /* header compacto no celular: logo à esquerda, ações à direita */
+  .page-header {
+    display: flex;
+    justify-content: space-between;
+    width: calc(100% - 2rem);
+    padding: 0.55rem 0.875rem;
+    gap: 0.5rem;
+  }
+  .nav { display: none; }
+  .user-name { display: none; }
+  .header-user { gap: 0.5rem; }
+}
+
+@media (max-width: 380px) {
+  /* em telas muito estreitas, esconde o subtítulo da marca */
+  .brand-sub { display: none; }
+}
+
 @media (max-width: 480px) {
   .auth-container { padding: 1rem; }
   .auth-card { padding: 2rem 1.5rem; gap: 1.25rem; }

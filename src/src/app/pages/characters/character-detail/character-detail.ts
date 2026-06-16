@@ -24,6 +24,7 @@ import { ImageUploadService } from '../../../services/image-upload.service';
 import { ConfirmService } from '../../../services/confirm.service';
 import { ToastService } from '../../../services/toast.service';
 import { IconComponent } from '../../../components/icon/icon';
+import { ThemeToggleComponent } from '../../../components/theme-toggle/theme-toggle';
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -77,7 +78,7 @@ const T20_SKILLS: T20Skill[] = [
 
 @Component({
   selector: 'app-character-detail',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent, TitleCasePipe],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent, TitleCasePipe, ThemeToggleComponent],
   templateUrl: './character-detail.html',
   styleUrl: './character-detail.css',
 })

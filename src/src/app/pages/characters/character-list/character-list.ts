@@ -5,6 +5,7 @@ import { Character, CharacterService } from '../../../services/character.service
 import { ConfirmService } from '../../../services/confirm.service';
 import { IconComponent } from '../../../components/icon/icon';
 import { ToastService } from '../../../services/toast.service';
+import { ThemeToggleComponent } from '../../../components/theme-toggle/theme-toggle';
 
 const CLASS_KEY_MAP: Record<string, string> = {
   'Mago': 'mago', 'Arcanista': 'arcanista', 'Bárbaro': 'barbaro',
@@ -25,7 +26,7 @@ const FILTER_PILLS = [
 
 @Component({
   selector: 'app-character-list',
-  imports: [RouterLink, IconComponent],
+  imports: [RouterLink, IconComponent, ThemeToggleComponent],
   templateUrl: './character-list.html',
   styleUrl: './character-list.css',
 })

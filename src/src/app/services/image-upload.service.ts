@@ -1,12 +1,4 @@
 import { Injectable, signal } from '@angular/core';
-import { initializeApp, getApps, FirebaseApp } from 'firebase/app';
-import {
-  getStorage,
-  ref,
-  uploadBytesResumable,
-  getDownloadURL,
-  deleteObject,
-} from 'firebase/storage';
 import { environment } from '../../environments/environment';
 
 export interface UploadState {
@@ -17,67 +9,83 @@ export interface UploadState {
 
 @Injectable({ providedIn: 'root' })
 export class ImageUploadService {
-  private app: FirebaseApp;
-
   readonly state = signal<UploadState>({ progress: 0, uploading: false, error: null });
 
-  constructor() {
-    // Evita reinicializar se já existe uma instância
-    this.app = getApps().length
-      ? getApps()[0]
-      : initializeApp(environment.firebase);
-  }
+  private get cloudName(): string { return environment.cloudinary.cloudName; }
+  private get preset(): string { return environment.cloudinary.uploadPreset; }
 
   /**
-   * Faz upload de um arquivo de imagem para o Firebase Storage.
-   * Retorna a URL pública de download quando completo.
+   * Faz upload de uma imagem para o Cloudinary via upload preset não-assinado.
+   * Retorna a `secure_url` pública quando completo.
    *
    * @param file   Arquivo selecionado pelo usuário
-   * @param path   Caminho no Storage (ex: "avatars/42")
+   * @param folder Pasta lógica no Cloudinary (ex: "avatars/42")
    */
-  upload(file: File, path: string): Promise<string> {
+  upload(file: File, folder = 'avatars'): Promise<string> {
     return new Promise((resolve, reject) => {
-      const storage  = getStorage(this.app);
-      const fileRef  = ref(storage, path);
-      const task     = uploadBytesResumable(fileRef, file, {
-        contentType: file.type,
-      });
+      const url = `https://api.cloudinary.com/v1_1/${this.cloudName}/image/upload`;
+
+      const form = new FormData();
+      form.append('file', file);
+      form.append('upload_preset', this.preset);
+      // `folder` agrupa as imagens; preset unsigned aceita este parâmetro.
+      if (folder) form.append('folder', folder.replace(/\/[^/]*$/, '') || folder);
+
+      const xhr = new XMLHttpRequest();
+      xhr.open('POST', url);
 
       this.state.set({ progress: 0, uploading: true, error: null });
 
-      task.on(
-        'state_changed',
-        (snap) => {
-          const progress = Math.round((snap.bytesTransferred / snap.totalBytes) * 100);
-          this.state.update(s => ({ ...s, progress }));
-        },
-        (err) => {
-          this.state.set({ progress: 0, uploading: false, error: err.message });
-          reject(err);
-        },
-        async () => {
-          const url = await getDownloadURL(task.snapshot.ref);
-          this.state.set({ progress: 100, uploading: false, error: null });
-          resolve(url);
-        },
-      );
+      xhr.upload.onprogress = (e) => {
+        if (!e.lengthComputable) return;
+        const progress = Math.round((e.loaded / e.total) * 100);
+        this.state.update(s => ({ ...s, progress }));
+      };
+
+      xhr.onload = () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          try {
+            const res = JSON.parse(xhr.responseText);
+            this.state.set({ progress: 100, uploading: false, error: null });
+            resolve(res.secure_url as string);
+          } catch {
+            const msg = 'Resposta inválida do Cloudinary.';
+            this.state.set({ progress: 0, uploading: false, error: msg });
+            reject(new Error(msg));
+          }
+        } else {
+          // Cloudinary retorna { error: { message } } em falhas.
+          let msg = `Falha no upload (HTTP ${xhr.status}).`;
+          try { msg = JSON.parse(xhr.responseText)?.error?.message ?? msg; } catch { /* ignore */ }
+          this.state.set({ progress: 0, uploading: false, error: msg });
+          reject(new Error(msg));
+        }
+      };
+
+      xhr.onerror = () => {
+        const msg = 'Erro de rede ao enviar a imagem.';
+        this.state.set({ progress: 0, uploading: false, error: msg });
+        reject(new Error(msg));
+      };
+
+      xhr.send(form);
     });
   }
 
-  /** Remove um arquivo pelo caminho no Storage. Ignora erros se não existir. */
-  async delete(path: string): Promise<void> {
-    try {
-      const storage = getStorage(this.app);
-      await deleteObject(ref(storage, path));
-    } catch {
-      // arquivo pode não existir — ignorar
-    }
+  /**
+   * Deletar no Cloudinary exige assinatura com o API Secret, que NÃO pode
+   * ficar no frontend. Imagens antigas ficam órfãs até uma limpeza no backend.
+   * Mantido como no-op para preservar a interface do componente.
+   */
+  async delete(_publicId: string): Promise<void> {
+    return;
   }
 
-  /** Extrai o caminho do Storage a partir de uma URL pública do Firebase. */
+  /** Extrai o public_id de uma URL do Cloudinary (sem versão nem extensão). */
   pathFromUrl(url: string): string | null {
     try {
-      const match = decodeURIComponent(url).match(/\/o\/(.+?)\?/);
+      // .../upload/v1234567890/avatars/abc123.jpg  ->  avatars/abc123
+      const match = url.match(/\/upload\/(?:v\d+\/)?(.+?)(?:\.[a-zA-Z0-9]+)?$/);
       return match ? match[1] : null;
     } catch {
       return null;

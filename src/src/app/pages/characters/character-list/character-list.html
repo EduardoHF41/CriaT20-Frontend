@@ -1,16 +1,13 @@
 <div class="page">
 
   <header class="page-header">
-    <div class="brand">
+    <a class="brand" routerLink="/personagens">
       <span class="brand-name">Cria<span class="accent">T20</span></span>
       <span class="brand-sub">Tormenta 20</span>
-    </div>
-    <nav class="nav">
-      <a routerLink="/personagens" routerLinkActive="active">Personagens</a>
-      <a routerLink="/campanhas" routerLinkActive="active">Campanhas</a>
-      <a href="#">Compêndio</a>
-    </nav>
+    </a>
+    <span></span>
     <div class="header-user">
+      <app-theme-toggle />
       <span class="user-name">{{ auth.currentUser()?.name }}</span>
       <div class="user-avatar">{{ (auth.currentUser()?.name ?? 'U')[0].toUpperCase() }}</div>
       <button class="btn-ghost btn-sm" (click)="logout()">Sair</button>

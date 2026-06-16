@@ -17,16 +17,15 @@
 
     <!-- ── Header global ── -->
     <header class="page-header">
-      <div class="brand">
+      <a class="brand" routerLink="/personagens">
         <span class="brand-name">Cria<span class="accent">T20</span></span>
         <span class="brand-sub">Tormenta 20</span>
-      </div>
+      </a>
       <nav class="nav">
-        <a routerLink="/personagens" class="active">Personagens</a>
-        <a href="#">Compêndio</a>
         <a href="#">Sobre</a>
       </nav>
       <div class="header-user">
+        <app-theme-toggle />
         <span class="user-name">{{ char.name }}</span>
         <div class="user-avatar">{{ char.name[0].toUpperCase() }}</div>
         @if (saving()) {
@@ -138,15 +137,19 @@
               <div class="resource-panel">
                 <h3 class="panel-title hp-color">Pontos de Vida</h3>
                 <div class="adjuster">
-                  <button class="adj-btn dmg" (click)="adjustHp(-10)">−10</button>
-                  <button class="adj-btn dmg" (click)="adjustHp(-5)">−5</button>
-                  <button class="adj-btn dmg" (click)="adjustHp(-1)">−1</button>
+                  <div class="adj-group dmg-group">
+                    <button class="adj-btn dmg" (click)="adjustHp(-1)">−1</button>
+                    <button class="adj-btn dmg" (click)="adjustHp(-5)">−5</button>
+                    <button class="adj-btn dmg" (click)="adjustHp(-10)">−10</button>
+                  </div>
                   <div class="adj-value hp-color">
                     {{ currentHp() }}<span class="adj-max">/{{ char.max_hp }}</span>
                   </div>
-                  <button class="adj-btn heal" (click)="adjustHp(+1)">+1</button>
-                  <button class="adj-btn heal" (click)="adjustHp(+5)">+5</button>
-                  <button class="adj-btn heal" (click)="adjustHp(+10)">+10</button>
+                  <div class="adj-group heal-group">
+                    <button class="adj-btn heal" (click)="adjustHp(+1)">+1</button>
+                    <button class="adj-btn heal" (click)="adjustHp(+5)">+5</button>
+                    <button class="adj-btn heal" (click)="adjustHp(+10)">+10</button>
+                  </div>
                 </div>
                 <button class="btn-ghost btn-sm" (click)="fullHeal()">Curar tudo</button>
               </div>
@@ -154,13 +157,17 @@
               <div class="resource-panel">
                 <h3 class="panel-title mp-color">Pontos de Mana</h3>
                 <div class="adjuster">
-                  <button class="adj-btn dmg" (click)="adjustMp(-5)">−5</button>
-                  <button class="adj-btn dmg" (click)="adjustMp(-1)">−1</button>
+                  <div class="adj-group dmg-group">
+                    <button class="adj-btn dmg" (click)="adjustMp(-1)">−1</button>
+                    <button class="adj-btn dmg" (click)="adjustMp(-5)">−5</button>
+                  </div>
                   <div class="adj-value mp-color">
                     {{ currentMp() }}<span class="adj-max">/{{ char.max_mp }}</span>
                   </div>
-                  <button class="adj-btn heal" (click)="adjustMp(+1)">+1</button>
-                  <button class="adj-btn heal" (click)="adjustMp(+5)">+5</button>
+                  <div class="adj-group heal-group">
+                    <button class="adj-btn heal" (click)="adjustMp(+1)">+1</button>
+                    <button class="adj-btn heal" (click)="adjustMp(+5)">+5</button>
+                  </div>
                 </div>
                 <button class="btn-ghost btn-sm" (click)="fullRestoreMp()">Recuperar tudo</button>
               </div>

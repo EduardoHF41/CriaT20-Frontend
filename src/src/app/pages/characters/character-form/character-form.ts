@@ -14,6 +14,7 @@ import {
 } from '../../../services/character.service';
 import { HttpErrorResponse } from '@angular/common/http';
 import { IconComponent } from '../../../components/icon/icon';
+import { ThemeToggleComponent } from '../../../components/theme-toggle/theme-toggle';
 import { ToastService } from '../../../services/toast.service';
 
 type Step = 'identity' | 'attributes' | 'race' | 'class' | 'origin' | 'powers' | 'skills' | 'spells' | 'details' | 'review';
@@ -78,7 +79,7 @@ type AttrKey = 'strength' | 'dexterity' | 'constitution' | 'intelligence' | 'wis
 
 @Component({
   selector: 'app-character-form',
-  imports: [ReactiveFormsModule, RouterLink, IconComponent, TitleCasePipe],
+  imports: [ReactiveFormsModule, RouterLink, IconComponent, TitleCasePipe, ThemeToggleComponent],
   templateUrl: './character-form.html',
   styleUrl: './character-form.css',
 })
