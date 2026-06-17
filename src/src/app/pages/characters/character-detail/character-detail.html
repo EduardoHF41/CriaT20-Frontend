@@ -45,7 +45,9 @@
         </div>
         <div class="crumb-actions">
           <button class="btn-ghost btn-sm" routerLink="/personagens/{{ char.id }}/editar">Editar</button>
-          <button class="btn-primary btn-sm">Exportar PDF</button>
+          <button class="btn-primary btn-sm" (click)="exportPdf()" [disabled]="exportingPdf()">
+            {{ exportingPdf() ? 'Gerando…' : 'Exportar PDF' }}
+          </button>
         </div>
       </div>
 

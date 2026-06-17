@@ -1157,10 +1157,10 @@
 .load-status.leve { background: rgba(80,160,90,0.18); color: #8fd39a; }
 .load-status.pesado { background: rgba(212,167,58,0.18); color: var(--gold-soft); }
 .load-status.sobrecarga { background: rgba(180,70,70,0.2); color: #e08a8a; }
-.load-bar { height: 8px; border-radius: 4px; background: var(--sink); overflow: hidden; margin: 0.5rem 0 0.4rem; }
+.load-bar { height: 8px; border-radius: 4px; background: var(--sink); overflow: hidden; margin: 0.75rem 1.25rem 0.5rem; }
 .load-fill { height: 100%; background: var(--gold-soft); }
 .load-fill.over { background: #d96b6b; }
-.load-meta { font-size: var(--text-sm); color: var(--text-muted); }
+.load-meta { font-size: var(--text-sm); color: var(--text-muted); padding: 0 1.25rem 0.9rem; }
 .load-penalty,.atk-flag { color: #d98a8a; }
 .attacks-table { width: 100%; border-collapse: collapse; font-size: var(--text-sm); }
 .attacks-table th { text-align: left; font-size: var(--text-xs); text-transform: uppercase; color: var(--text-muted); border-bottom: 1px solid rgba(212,167,58,0.25); padding: 0.25rem 0.4rem; }
@@ -1187,7 +1187,17 @@
 .catalog-picker { display: flex; flex-direction: column; gap: 0.6rem; }
 .catalog-select, .catalog-notes {
   width: 100%; padding: 0.5rem 0.7rem; background: rgba(0,0,0,0.25);
-  border: 1px solid var(--border-strong); border-radius: 7px; color: inherit; font-family: inherit;
+  border: 1px solid var(--border-strong); border-radius: 7px; color: var(--text); font-family: inherit;
+}
+/* Estiliza a lista suspensa nativa do <select> (evita o fundo branco padrão do navegador) */
+.catalog-select option {
+  background: var(--surface-raised);
+  color: var(--text);
+}
+.catalog-select option:checked,
+.catalog-select option:hover {
+  background: var(--surface-hover);
+  color: var(--gold-soft);
 }
 .prereq-box {
   display: flex; flex-wrap: wrap; gap: 0.4rem 0.7rem; align-items: center;
