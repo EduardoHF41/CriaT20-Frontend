@@ -204,7 +204,9 @@
 ::-webkit-scrollbar-thumb:hover { background: var(--gold-dim); }
 
 /* ── Base ── */
-html { font-size: 16px; }
+/* Fonte base do projeto inteiro: como toda a tipografia usa rem,
+   ajustar este valor escala a fonte de todas as telas de uma vez. */
+html { font-size: 18px; }
 
 body {
   font-family: var(--font-body);
