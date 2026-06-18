@@ -1435,10 +1435,12 @@
 
 .skills-main { min-width: 0; }
 
-/* Painel de descrição — fixed à direita, centralizado verticalmente */
+/* Painel de descrição — ancorado logo à direita da caixa central
+   (.form-body tem max-width 720px → metade = 360px), com folga.
+   O min() impede que estoure a borda direita em telas mais estreitas. */
 .skills-desc-panel {
   position: fixed;
-  right: 2rem;
+  left: min(calc(50% + 360px + 1.5rem), calc(100% - 280px - 1.5rem));
   top: 50%;
   transform: translateY(-50%) translateX(16px);
   width: 280px;
